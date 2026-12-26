@@ -257,7 +257,7 @@ public sealed class MainViewTests : IDisposable
     private static async Task Tap(MainViewModel vm, string name)
     {
         vm.BrowserSelection = vm.DropboxFiles.Single(f => f.Name == name);
-        await Task.Delay(50);
+        await WaitUntilAsync(() => !vm.IsLoadingDropbox, "a pasta devia carregar");
         Dispatcher.UIThread.RunJobs();
     }
 
@@ -294,7 +294,7 @@ public sealed class MainViewTests : IDisposable
 
         // Voltar do sistema dentro do navegador sobe uma pasta; na raiz, fecha o navegador.
         Assert.True(vm.GoBack());
-        await Task.Delay(50);
+        await WaitUntilAsync(() => !vm.IsLoadingDropbox && vm.DropboxFolder == "", "devia subir para a raiz");
         Assert.Equal("", vm.DropboxFolder);
         await Tap(vm, "Senhas");
 
@@ -2408,11 +2408,33 @@ public sealed class MainViewTests : IDisposable
         docs.Online = true;
         vm.OnAppDeactivated();
         vm.OnAppActivatedForeground();
-        for (int i = 0; i < 50 && vault.HasPendingChanges; i++) await Task.Delay(50);
+        // Espera a mensagem, e não só o "enviado": ela é escrita na tela logo depois.
+        await WaitUntilAsync(() => !vault.HasPendingChanges && vm.StatusMessage?.Contains("enviadas") == true, "devia enviar ao voltar");
         Assert.False(vault.HasPendingChanges);
         Assert.False(vault.IsOffline);
         Assert.Contains("enviadas", vm.StatusMessage);
         Assert.False(cache.HasPending());
+    }
+
+    [AvaloniaFact]
+    public async Task Voltar_ao_app_durante_uma_sincronizacao_que_ainda_esta_sem_rede_envia_logo_em_seguida()
+    {
+        var (_, vm, _, docs, _) = await OpenDriveVaultAsync();
+        await vm.SyncPendingAsync();
+        var vault = vm.Vaults.Single();
+        docs.Online = false;
+        vm.SelectedEntry = vm.Entries.Single(e => e.Title == "E-mail");
+        vm.EditSelectedCommand.Execute(null);
+        vm.EditNotes = "nota feita offline";
+        await vm.SaveEditCommand.ExecuteAsync(null);
+        Assert.True(vault.HasPendingChanges);
+
+        var semRede = vm.SyncPendingAsync(); // já falhou ao baixar e está guardando a cópia
+        docs.Online = true;
+        await vm.SyncPendingAsync();         // a rede voltou: este pedido não pode ser descartado
+        await semRede;
+        Assert.False(vault.HasPendingChanges);
+        Assert.Contains("enviadas", vm.StatusMessage);
     }
 
     [AvaloniaFact]

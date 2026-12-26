@@ -38,6 +38,8 @@ public enum SaveOutcome
     NothingToDo,
     /// <summary>Gravado no serviço remoto (depois de mesclar, se preciso).</summary>
     Synced,
+    /// <summary>Só havia novidade no serviço (outro dispositivo gravou): recebida e mesclada, nada enviado.</summary>
+    Received,
     /// <summary>Sem acesso ao serviço: gravado só na cópia deste aparelho, a enviar quando houver conexão.</summary>
     SavedOffline,
 }
@@ -437,7 +439,7 @@ public sealed partial class VaultManager : IDisposable
                             await _cache!.StoreAsync(provider.ProviderId, path, remote.Content, remote.Version, false, ct)
                                 .ConfigureAwait(false);
                         vault.LastCheckedAt = DateTime.Now;
-                        return SaveOutcome.Synced;
+                        return SaveOutcome.Received;
                     }
                 }
 

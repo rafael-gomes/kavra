@@ -84,11 +84,21 @@ public partial class MainViewModel
     /// </summary>
     public async Task SyncPendingAsync()
     {
-        if (_syncingAll) return; // o foco vai e volta com frequência: uma rodada por vez
+        if (_syncingAll)
+        {
+            // O foco vai e volta com frequência: uma rodada por vez. Mas o pedido não se perde: a rodada atual pode ter
+            // começado sem rede, então outra vem logo depois (uma só, por mais pedidos que cheguem).
+            _syncAgain = true;
+            return;
+        }
         _syncingAll = true;
         try
         {
-            await SyncAllVaultsAsync();
+            do
+            {
+                _syncAgain = false;
+                await SyncAllVaultsAsync();
+            } while (_syncAgain && HasVaults);
         }
         finally
         {
@@ -97,6 +107,7 @@ public partial class MainViewModel
     }
 
     private bool _syncingAll;
+    private bool _syncAgain;
 
     /// <summary>
     /// A janela do desktop voltou ao foco: bloqueia se ficou tempo demais fora (bloqueio automático) e, se não
@@ -125,7 +136,6 @@ public partial class MainViewModel
     {
         foreach (var vault in Vaults.ToList())
         {
-            var wasPending = vault.HasPendingChanges;
             var report = await SaveVaultAsync(vault.Id);
             if (vault.NeedsReconnect || report.NeedsReconnect)
             {
@@ -143,12 +153,12 @@ public partial class MainViewModel
             }
             _syncErrorsShown.RemoveWhere(k => k.StartsWith(vault.Id.ToString()));
             if (vault.IsOffline) continue;
-            // Nada mudou: sem barulho. Vale o resultado DESTA sincronização, não a versão do arquivo: uma gravação do próprio
-            // usuário ao mesmo tempo também muda a versão, e não é novidade de outro dispositivo.
-            if (!wasPending && report.Outcome == SaveOutcome.NothingToDo) continue;
+            // Vale o resultado DESTA sincronização, não o estado do banco antes dela: uma gravação do próprio usuário ao mesmo
+            // tempo também muda a versão do arquivo, e não é novidade de outro dispositivo.
+            if (report.Outcome == SaveOutcome.NothingToDo) continue; // nada mudou: sem barulho
             RefreshEntries(); // pode ter chegado coisa nova do outro dispositivo
             RebuildGroupTreeKeepingEdits();
-            StatusMessage = wasPending ? $"Alterações de “{vault.DisplayName}” enviadas." : $"“{vault.DisplayName}” atualizado com novidades de outro dispositivo.";
+            StatusMessage = report.Outcome == SaveOutcome.Synced ? $"Alterações de “{vault.DisplayName}” enviadas." : $"“{vault.DisplayName}” atualizado com novidades de outro dispositivo.";
         }
     }
 

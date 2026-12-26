@@ -357,7 +357,7 @@ public sealed class VaultManagerTests : IDisposable
 
         // Cópia terminada: o banco aberto recebe a entrada e não regrava o arquivo.
         await File.WriteAllBytesAsync(a.Path, bytesDoCelular);
-        Assert.Equal(SaveOutcome.Synced, await aberto.SaveAsync(va.Id));
+        Assert.Equal(SaveOutcome.Received, await aberto.SaveAsync(va.Id));
         Assert.Contains(aberto.Search(""), e => e.Title == "Cadastrada no celular");
         Assert.Equal(bytesDoCelular, await File.ReadAllBytesAsync(a.Path));
     }

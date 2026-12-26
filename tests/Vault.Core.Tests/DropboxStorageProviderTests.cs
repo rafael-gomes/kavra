@@ -217,7 +217,7 @@ public sealed class DropboxStorageProviderTests
         await celular.SaveAsync(vc.Id);
         var versaoDoCelular = (await dbx.DownloadAsync("/puxar.kdbx")).Version;
 
-        Assert.Equal(SaveOutcome.Synced, await desktop.SaveAsync(vd.Id)); // "Sincronizar" / voltar ao foco
+        Assert.Equal(SaveOutcome.Received, await desktop.SaveAsync(vd.Id)); // "Sincronizar" / voltar ao foco
         Assert.Equal(["Cadastrada no celular", "Original"], desktop.Search("").Select(e => e.Title).Order());
         Assert.False(vd.HasUnsavedChanges);
         // Só baixou: nada foi reenviado (a versão no Dropbox continua a que o celular gravou).
