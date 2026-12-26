@@ -3,16 +3,25 @@ updates:
   - package-ecosystem: nuget
     directory: "/"
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 5
     # O Avalonia precisa estar todo na mesma versão: um PR por pacote quebra os testes de tela.
     groups:
       avalonia:
         patterns: ["Avalonia", "Avalonia.*"]
+      # Todo o resto em um PR só, em vez de um por pacote.
+      demais:
+        patterns: ["*"]
+        exclude-patterns: ["Avalonia", "Avalonia.*"]
     # A 1.3.x quebra o build do Android (classes duplicadas com a Core.Ktx, ver CLAUDE.md).
     ignore:
       - dependency-name: Xamarin.AndroidX.Autofill
         versions: ["1.3.*"]
+      # Tem de ser a mesma versão que o Avalonia usa: muda à mão, junto com ele.
+      - dependency-name: Tmds.DBus.Protocol
+      # O Avalonia.Headless.XUnit 12.2 exige xunit.v3 abaixo da 4.
+      - dependency-name: xunit.v3
+        versions: [">=4.0.0"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

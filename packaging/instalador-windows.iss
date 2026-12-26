@@ -1,5 +1,5 @@
 ; Instalador Windows do Kavra (Inno Setup 6). Gerado pelo empacotar.sh, que passa:
-;   /DVersao=<versao>  /DDist=<pasta com Kavra.exe>  /O<pasta de saida>
+;   /DVersao=<versao>  /DVersaoCompleta=<versao+commit>  /DDist=<pasta com Kavra.exe>  /O<pasta de saida>
 ;
 ; Instala por usuario, sem administrador, em %LOCALAPPDATA%\Programs\Kavra. Os bancos e as
 ; configuracoes ficam fora da pasta (em %APPDATA%\Kavra), entao atualizar ou desinstalar
@@ -9,6 +9,9 @@
 
 #ifndef Versao
   #error Passe /DVersao=<versao>
+#endif
+#ifndef VersaoCompleta
+  #error Passe /DVersaoCompleta=<versao+commit>
 #endif
 #ifndef Dist
   #error Passe /DDist=<pasta com os arquivos>
@@ -21,6 +24,8 @@ AppName=Kavra
 AppVersion={#Versao}
 AppVerName=Kavra {#Versao}
 VersionInfoVersion={#Versao}
+; Mesma "versao do produto" do Kavra.exe: a assinatura de codigo exige o mesmo valor nos dois.
+VersionInfoProductTextVersion={#VersaoCompleta}
 DefaultDirName={autopf}\Kavra
 DisableDirPage=yes
 DisableProgramGroupPage=yes
