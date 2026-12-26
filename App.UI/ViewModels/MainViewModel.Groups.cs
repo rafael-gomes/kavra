@@ -241,6 +241,29 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ShowGroupTree));
     }
 
+    /// <summary>
+    /// <see cref="RebuildGroupTree"/> para quando a mudança não veio do usuário (sincronização): mantém o nome que ele está
+    /// digitando e a confirmação de exclusão que ele abriu.
+    /// </summary>
+    private void RebuildGroupTreeKeepingEdits()
+    {
+        // No desktop a mesma pasta aparece na lista e na árvore, cada uma com o seu campo: guarda cada lugar separadamente.
+        IEnumerable<(string Place, GroupNode Node)> Nodes() => FolderRows.Select(n => ("lista", n))
+            .Concat(GroupRows.Select(n => ("árvore", n)))
+            .Concat(CurrentGroup is { } c ? [("atual", c)] : []);
+        var editing = Nodes().Where(x => !x.Node.IsDisplaying).ToList();
+        RebuildGroupTree();
+        foreach (var (place, old) in editing)
+        {
+            var node = Nodes().FirstOrDefault(x => x.Place == place && x.Node.Vault.Id == old.Vault.Id && x.Node.Id == old.Id).Node;
+            if (node is null) continue; // a pasta foi excluída no outro aparelho
+            node.NameDraft = old.NameDraft;
+            node.IsNew = old.IsNew;
+            node.IsRenaming = old.IsRenaming;
+            node.IsConfirmingDelete = old.IsConfirmingDelete;
+        }
+    }
+
     /// <summary>Monta caminho, subpastas e o grupo atual a partir do local escolhido.</summary>
     private void RebuildFolderRows()
     {

@@ -70,7 +70,7 @@ public partial class MainViewModel
     {
         var report = await SaveVaultWithProgressAsync(vault.Id, $"Sincronizando “{vault.DisplayName}”…");
         RefreshEntries();
-        RebuildGroupTree();
+        RebuildGroupTreeKeepingEdits();
         StatusMessage = report.Failed ? $"Não foi possível sincronizar: {report.Error}"
             : vault.NeedsReconnect ? "O Dropbox precisa ser reconectado. Tudo continua guardado neste aparelho."
             : vault.IsOffline ? "Ainda sem conexão. Tudo continua guardado neste aparelho."
@@ -126,7 +126,6 @@ public partial class MainViewModel
         foreach (var vault in Vaults.ToList())
         {
             var wasPending = vault.HasPendingChanges;
-            var versionBefore = vault.KnownRemoteVersion;
             var report = await SaveVaultAsync(vault.Id);
             if (vault.NeedsReconnect || report.NeedsReconnect)
             {
@@ -144,9 +143,11 @@ public partial class MainViewModel
             }
             _syncErrorsShown.RemoveWhere(k => k.StartsWith(vault.Id.ToString()));
             if (vault.IsOffline) continue;
-            if (!wasPending && vault.KnownRemoteVersion == versionBefore) continue; // nada mudou: sem barulho
+            // Nada mudou: sem barulho. Vale o resultado DESTA sincronização, não a versão do arquivo: uma gravação do próprio
+            // usuário ao mesmo tempo também muda a versão, e não é novidade de outro dispositivo.
+            if (!wasPending && report.Outcome == SaveOutcome.NothingToDo) continue;
             RefreshEntries(); // pode ter chegado coisa nova do outro dispositivo
-            RebuildGroupTree();
+            RebuildGroupTreeKeepingEdits();
             StatusMessage = wasPending ? $"Alterações de “{vault.DisplayName}” enviadas." : $"“{vault.DisplayName}” atualizado com novidades de outro dispositivo.";
         }
     }

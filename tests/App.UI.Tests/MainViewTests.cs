@@ -881,6 +881,42 @@ public sealed class MainViewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Sincronizacao_de_fundo_nao_confunde_a_propria_gravacao_com_novidade_nem_derruba_o_nome_sendo_digitado()
+    {
+        var (_, vm, _, _) = Show();
+        await OpenAsync(vm, _pathA, PasswordA);
+        vm.BrowseVaultCommand.Execute(vm.Vaults.Single());
+        await vm.SyncPendingAsync();
+
+        // A janela ganha o foco enquanto o próprio usuário grava: não é novidade de outro aparelho.
+        var create = vm.CurrentGroup!.NewSubgroupCommand.ExecuteAsync(null);
+        var background = vm.SyncPendingAsync();
+        await create;
+        await background;
+        Assert.DoesNotContain("outro dispositivo", vm.StatusMessage);
+        vm.FolderRows.Single(r => r.IsRenaming).NameDraft = "Traba"; // ainda digitando
+
+        // Agora outro aparelho grava de verdade: a lista é remontada e o que estava sendo digitado continua lá.
+        await Task.Run(async () =>
+        {
+            using var outro = new VaultManager();
+            using var cred = new VaultCredentials(PasswordA);
+            var v = await outro.OpenAsync(new VaultLocation(new LocalFileStorageProvider(), _pathA), cred);
+            outro.AddEntry(v.Id, "Gravada no celular", "u", "p");
+            await outro.SaveAsync(v.Id);
+        });
+        await vm.SyncPendingAsync();
+        await WaitUntilAsync(() => vm.Entries.Any(e => e.Title == "Gravada no celular"), "a entrada gravada no outro aparelho devia chegar");
+        Assert.Contains("outro dispositivo", vm.StatusMessage);
+        var row = vm.FolderRows.Single(r => r.IsRenaming);
+        Assert.Equal("Traba", row.NameDraft);
+        row.NameDraft = "Trabalho";
+        await row.CommitRenameCommand.ExecuteAsync(null);
+        Assert.Equal("Pasta “Trabalho” criada.", vm.StatusMessage);
+        Assert.DoesNotContain(vm.FolderRows, r => r.IsRenaming);
+    }
+
+    [AvaloniaFact]
     public async Task Lixeira_restaura_apaga_de_vez_e_esvazia()
     {
         var (window, vm, _, _) = Show(width: PhoneWidth, height: PhoneHeight);
@@ -2033,10 +2069,13 @@ public sealed class MainViewTests : IDisposable
         try
         {
             Kavra.Controls.Motion.Apply();
+            // Registra toda mudança de opacidade: a animação dura 180 ms e uma máquina lenta pode não ter uma amostra no meio.
+            var seen = new List<double>();
+            detail.PropertyChanged += (_, e) => { if (e.Property == Avalonia.Visual.OpacityProperty) seen.Add(detail.Opacity); };
             vm.SelectedEntry = vm.Entries.Single(e => e.Title == "GitHub");
-            var samples = await SampleOpacity();
-            Assert.Contains(samples, o => o < 1.0); // no meio da entrada
-            Assert.Equal(1.0, samples[^1], 3);      // e termina visível
+            for (int i = 0; i < 100 && !(seen.Any(o => o < 1.0) && detail.Opacity == 1.0); i++) await SampleOpacity();
+            Assert.Contains(seen, o => o < 1.0);  // no meio da entrada
+            Assert.Equal(1.0, detail.Opacity, 3); // e termina visível
             Assert.Equal(0, detail.RenderTransform!.Value.M31, 3); // e no lugar
 
             // Toque: os botões grandes ganham a transição de escala.
