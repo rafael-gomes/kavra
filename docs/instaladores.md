@@ -17,6 +17,7 @@ Um arquivo por formato, com a versão no nome (sem cópias "nome fixo": duas có
 - Versão: `packaging/VERSAO`. Autocontido (`dotnet publish -r <rid> --self-contained`, arquivo único): não precisa do .NET.
   O .NET publica para os dois sistemas a partir do Linux; Docker só é preciso para `deb/rpm/arch` (imagem `kavra-fpm`, feita
   de `packaging/linux-pkg/Dockerfile`, usa o fpm) e `windows` (`amake/innosetup`, roda no Wine). Sem Docker esses alvos são pulados.
+  No GitHub Actions o instalador do Windows é feito em uma máquina Windows, com o Inno Setup instalado (variável `KAVRA_ISCC`).
 - **Pacotes de distro** (deb/rpm/arch): instalam para todos os usuários em `/opt/kavra/Kavra` + `/usr/bin/kavra` + entrada no
   menu + ícones (16 a 512 px) + `metainfo` (lojas de aplicativos). Dependências: fontconfig, libX11, libICE, libSM. Testados em
   contêineres (Ubuntu 22.04, Fedora, Arch): instalam, resolvem dependências e removem limpo. O campo de dependência opcional

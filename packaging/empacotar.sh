@@ -11,7 +11,8 @@
 #
 # O .NET publica para os dois sistemas a partir de qualquer um (autocontido: o usuario nao precisa do .NET).
 # deb/rpm/arch sao montados com o fpm e o Windows com o Inno Setup, ambos em conteineres Docker (sem Docker,
-# esses alvos sao pulados com aviso; o tar.gz nao precisa de Docker).
+# esses alvos sao pulados com aviso; o tar.gz nao precisa de Docker). Com KAVRA_ISCC (caminho do ISCC.exe, no Git Bash
+# do Windows) o instalador usa o Inno Setup instalado, sem Docker: e assim que o GitHub Actions gera o oficial.
 #
 # Uso: ./packaging/empacotar.sh [linux|deb|rpm|arch|windows|macos]...   (sem argumento: todos, menos macos)
 # A versao vem de packaging/VERSAO. Gere DEPOIS do commit final: o pacote leva o carimbo do commit.
@@ -143,7 +144,7 @@ empacotar_arch() {
 }
 
 empacotar_windows() {
-    tem_docker windows || return 0
+    [ -n "${KAVRA_ISCC:-}" ] || tem_docker windows || return 0
     publicar win-x64
     # O Inno roda como usuário próprio (xclient): pasta de trabalho aberta para escrita.
     TRABALHO=$(mktemp -d)
@@ -153,8 +154,14 @@ empacotar_windows() {
     copiar_extensao "$TRABALHO/dist/extensao-navegador"
     cp "$PASTA/instalador-windows.iss" "$TRABALHO/"
     chmod -R 777 "$TRABALHO"
-    docker run --rm -v "$TRABALHO:/work" "$IMAGEM_INNO" \
-        "/DVersao=$VERSAO" "/DDist=Z:\\work\\dist" "/OZ:\\work\\instalador" instalador-windows.iss
+    if [ -n "${KAVRA_ISCC:-}" ]; then
+        W=$(cygpath -w "$TRABALHO")
+        # Sem isto o Git Bash "corrige" as opcoes /D e /O como se fossem caminhos.
+        MSYS2_ARG_CONV_EXCL='*' "$KAVRA_ISCC" "/DVersao=$VERSAO" "/DDist=$W\\dist" "/O$W\\instalador" "$W\\instalador-windows.iss"
+    else
+        docker run --rm -v "$TRABALHO:/work" "$IMAGEM_INNO" \
+            "/DVersao=$VERSAO" "/DDist=Z:\\work\\dist" "/OZ:\\work\\instalador" instalador-windows.iss
+    fi
     EXE="Instalar-Kavra-$VERSAO.exe"
     [ -f "$TRABALHO/instalador/$EXE" ] || { echo "O Inno Setup nao gerou $EXE" >&2; exit 1; }
     cp "$TRABALHO/instalador/$EXE" "$PACOTES/$EXE"

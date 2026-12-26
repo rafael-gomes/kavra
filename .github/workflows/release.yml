@@ -8,12 +8,15 @@ name: Publicar versão
 on:
   push:
     tags: ["v*"]
+  # Ensaio: gera e confere os pacotes (ficam como artefatos da execução), sem criar Release.
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  empacotar:
+  linux:
+    name: Testar e empacotar (Linux)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +24,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Conferir que a tag bate com packaging/VERSAO
+        if: github.ref_type == 'tag'
         run: |
           versao=$(tr -d ' \n\r' < packaging/VERSAO)
           if [ "v$versao" != "${GITHUB_REF_NAME}" ]; then
@@ -34,23 +38,71 @@ jobs:
       - name: Gerar os pacotes
         env:
           KAVRA_DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
-        run: ./packaging/empacotar.sh
-      - name: Criar a Release
-        uses: softprops/action-gh-release@v2
+        run: ./packaging/empacotar.sh linux deb rpm arch
+      - uses: actions/upload-artifact@v4
         with:
-          files: pacotes/*
-          generate_release_notes: true
-          draft: true
-          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
+          name: pacotes-linux
+          path: pacotes/*
+          if-no-files-found: error
+
+  # No Windows de verdade, com o Inno Setup que já vem na máquina do GitHub (no Linux ele só roda com Wine em contêiner).
+  windows:
+    name: Empacotar (Windows)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Manter os fins de linha do repositório
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Gerar o instalador
+        env:
+          KAVRA_DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          KAVRA_ISCC: 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+        run: ./packaging/empacotar.sh windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pacotes-windows
+          path: pacotes/Instalar-Kavra-*
+          if-no-files-found: error
+
+  release:
+    name: Criar a Release (rascunho)
+    if: github.ref_type == 'tag'
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pacotes-*
+          path: pacotes
+          merge-multiple: true
+      - name: Conferir as somas e criar o rascunho
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd pacotes && sha256sum -c ./*.sha256)
+          pre=""
+          case "$GITHUB_REF_NAME" in v0.*) pre="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" pacotes/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft $pre \
+            --title "Kavra ${GITHUB_REF_NAME#v}" --generate-notes
 
   # O macOS só empacota em um Mac (codesign/hdiutil). Sem certificado Apple Developer a assinatura é ad-hoc: o app roda,
   # mas o Gatekeeper pede clique direito > Abrir. Para assinar e notarizar, importe o certificado no keychain do
   # runner e passe KAVRA_MAC_IDENTITY e KAVRA_MAC_NOTARY_PROFILE (ver docs/macos.md).
   # Desligado até alguém validar em um Mac real: para ligar, crie a variável de repositório PUBLICAR_MACOS=true.
   macos:
-    if: vars.PUBLICAR_MACOS == 'true'
-    needs: empacotar
+    if: github.ref_type == 'tag' && vars.PUBLICAR_MACOS == 'true'
+    needs: release
     runs-on: macos-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -61,8 +113,6 @@ jobs:
           KAVRA_DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
         run: ./packaging/empacotar.sh macos
       - name: Anexar à Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: pacotes/Kavra-*-macos-*
-          draft: true
-          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" pacotes/Kavra-*-macos-*
