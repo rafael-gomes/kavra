@@ -1,11 +1,12 @@
 # Instaladores (desktop)
 
-`./packaging/empacotar.sh [linux|deb|rpm|arch|windows|macos]...` (sem argumento, todos menos `macos`, que só roda em um Mac: ver docs/macos.md) gera em `pacotes/` (ignorado pelo git),
+`./packaging/empacotar.sh [linux|appimage|deb|rpm|arch|windows|macos]...` (sem argumento, todos menos `macos`, que só roda em um Mac: ver docs/macos.md) gera em `pacotes/` (ignorado pelo git),
 com `.sha256` ao lado de cada arquivo e um `LEIA-ME.txt` que explica qual usar. O usuário escolhe como instalar:
 
 | Arquivo | Para quê |
 |---|---|
 | `Kavra-<v>-linux-x64.tar.gz` | qualquer distro: extrair e dar dois cliques em `Instalar-Kavra` (assistente gráfico, por usuário, sem root) |
+| `Kavra-<v>-x86_64.AppImage` | qualquer distro, sem instalar: tornar executável e abrir |
 | `kavra_<v>_amd64.deb` | Debian, Ubuntu, Mint (`sudo apt install ./arquivo.deb`) |
 | `kavra-<v>-1.x86_64.rpm` | Fedora, openSUSE, RHEL (`sudo dnf install ./arquivo.rpm`) |
 | `kavra-<v>-1-x86_64.pkg.tar.zst` | Arch, CachyOS, Manjaro (`sudo pacman -U ./arquivo`) |
@@ -19,9 +20,13 @@ Um arquivo por formato, com a versão no nome (sem cópias "nome fixo": duas có
   de `packaging/linux-pkg/Dockerfile`, usa o fpm) e `windows` (`amake/innosetup`, roda no Wine). Sem Docker esses alvos são pulados.
   No GitHub Actions o instalador do Windows é feito em uma máquina Windows, com o Inno Setup instalado (variável `KAVRA_ISCC`).
 - **Pacotes de distro** (deb/rpm/arch): instalam para todos os usuários em `/opt/kavra/Kavra` + `/usr/bin/kavra` + entrada no
-  menu + ícones (16 a 512 px) + `metainfo` (lojas de aplicativos). Dependências: fontconfig, libX11, libICE, libSM. Testados em
+  menu + ícones (16 a 512 px) + `metainfo` (lojas de aplicativos). Dependências: fontconfig, libX11, libICE, libSM e **ICU** (o .NET a carrega em tempo de execução: o `ldd` não mostra, e sem ela o
+  app instala mas fecha ao abrir; por isso, teste sempre **abrindo** o app em um contêiner limpo). Testados em
   contêineres (Ubuntu 22.04, Fedora, Arch): instalam, resolvem dependências e removem limpo. O campo de dependência opcional
   (libsecret) o `fpm` não grava no Arch; vale só como recomendação no `.deb` e no LEIA-ME. A licença declarada é GPL-3.0-or-later (ver docs/licenca.md).
+- **AppImage:** `packaging/appimage/` (`Dockerfile` com appimagetool e runtime fixados por SHA-256; `AppRun`). Leva a ICU do Debian 12,
+  usada só se o sistema não tiver nenhuma. O app roda de uma pasta temporária, então `App.UI/Services/AppImage.cs` dá o caminho do
+  arquivo `.AppImage` para o host do navegador, e a extensão é copiada para `~/.config/Kavra/extensao-navegador` ao ligar a integração.
 - **Instalador gráfico do tar.gz:** o próprio executável do Kavra; aberto como `Instalar-Kavra` (ou `--instalar`) mostra o
   assistente (`App.Desktop/Installer/LinuxInstallerApp.cs`): instala em `~/.local/opt/kavra`, comando `kavra`, menu, ícone, atalho
   na área de trabalho e início com a sessão (opcionais), atualiza por cima, remove versões antigas (MeuKeepass, Kofre) e tem
@@ -60,8 +65,8 @@ Um arquivo por formato, com a versão no nome (sem cópias "nome fixo": duas có
 
 ## Publicar uma versão
 
-1. Atualize `packaging/VERSAO`, a `version` de `extensao-navegador/manifest.json` e o `CHANGELOG.md`; faça o commit.
-2. `git tag vX.Y.Z && git push origin main vX.Y.Z`. O fluxo `release.yml` testa, gera os pacotes de computador e cria a Release
+1. Atualize `packaging/VERSAO`, a `version` de `extensao-navegador/manifest.json` e o `CHANGELOG.md`; abra um PR.
+2. Depois do merge do PR na `main` (o envio direto é bloqueado): `git switch main && git pull && git tag vX.Y.Z && git push origin vX.Y.Z`. O fluxo `release.yml` testa, gera os pacotes de computador e cria a Release
    como **rascunho**.
 3. No mesmo commit, rode `./packaging/apk-release.sh` e anexe ao rascunho o `Kavra-X.Y.Z-android.apk` e o `.sha256`. O APK é gerado
    localmente porque a chave de assinatura não sai do computador do mantenedor.

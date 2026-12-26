@@ -163,6 +163,42 @@ public sealed class BrowserIntegrationTests : IDisposable
         vm.DisposeBrowserIntegration();
     }
 
+    [Theory]
+    [InlineData("/home/ana/Kavra.AppImage", "/tmp/.mount_KavraX", "/tmp/.mount_KavraX/usr/lib/kavra/Kavra", "/home/ana/Kavra.AppImage")]
+    [InlineData("/home/ana/Terminal.AppImage", "/tmp/.mount_Term", "/opt/kavra/Kavra", null)] // variáveis herdadas de outro AppImage
+    [InlineData("/home/ana/Kavra.AppImage", "/tmp/.mount_Kav", "/tmp/.mount_KavraX/Kavra", null)]
+    [InlineData(null, null, "/opt/kavra/Kavra", null)]
+    public void AppImage_so_vale_se_o_processo_esta_dentro_dele(string? appImage, string? appDir, string process, string? expected)
+        => Assert.Equal(expected, AppImage.Resolve(appImage, appDir, process));
+
+    [Fact]
+    public void Registro_no_AppImage_copia_a_extensao_para_a_pasta_de_dados_e_a_atualiza()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "AppImage só existe no Linux.");
+        var home = Path.Combine(_dir, "home");
+        var data = Path.Combine(home, ".config", "Kavra");
+        var source = Path.Combine(_dir, "mount", "extensao-navegador");
+        Directory.CreateDirectory(Path.Combine(source, "icons"));
+        File.WriteAllText(Path.Combine(source, "manifest.json"), "v1");
+        File.WriteAllText(Path.Combine(source, "icons", "16.png"), "png");
+        File.SetUnixFileMode(Path.Combine(source, "manifest.json"), UnixFileMode.UserRead);
+        var reg = new NativeHostRegistration(home, data, "/home/ana/Kavra.AppImage", windows: false, extensionSource: source);
+
+        reg.Register();
+        var copy = NativeHostRegistration.ExtensionCopy(data);
+        Assert.Equal("v1", File.ReadAllText(Path.Combine(copy, "manifest.json")));
+        Assert.True(File.Exists(Path.Combine(copy, "icons", "16.png")));
+        Assert.Contains("'/home/ana/Kavra.AppImage' --native-host", File.ReadAllText(Path.Combine(data, "native-host.sh")));
+
+        File.Delete(Path.Combine(source, "manifest.json"));
+        File.WriteAllText(Path.Combine(source, "manifest.json"), "v2");
+        reg.Register(); // versão nova do AppImage
+        Assert.Equal("v2", File.ReadAllText(Path.Combine(copy, "manifest.json")));
+
+        reg.Unregister();
+        Assert.True(File.Exists(Path.Combine(copy, "manifest.json"))); // o navegador ainda pode estar usando
+    }
+
     [Fact]
     public void Registro_no_Linux_grava_so_onde_ha_navegador_e_remove_tudo()
     {

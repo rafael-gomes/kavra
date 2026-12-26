@@ -38,7 +38,7 @@ Primeira versão pública.
 - **Desktop:** auto-type (digitar usuário e senha na janela em foco) com sequências no estilo KeePass, atalho global, portal
   `RemoteDesktop` no Linux e `SendInput` no Windows.
 - **Interface:** layout adaptável (uma tela por vez no celular, lista e detalhe lado a lado no computador), tema claro, escuro ou do sistema.
-- **Instalação:** instalador do Windows (Inno Setup); no Linux, `tar.gz` com instalador gráfico por usuário e pacotes `.deb`,
+- **Instalação:** instalador do Windows (Inno Setup); no Linux, AppImage, `tar.gz` com instalador gráfico por usuário e pacotes `.deb`,
   `.rpm` e Arch.
 - **Identidade visual:** nome, ícone (desktop e Android adaptativo, com versão monocromática) e documento de marca.
 - **Repositório:** README (pt-BR e inglês), licença, política de segurança, guia de contribuição e modelos do GitHub.

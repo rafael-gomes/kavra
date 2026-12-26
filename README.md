@@ -117,7 +117,8 @@ Baixe o arquivo do seu sistema na página de **[Releases](../../releases/latest)
 | Debian, Ubuntu, Linux Mint | `kavra_1.0.0_amd64.deb` |
 | Fedora, openSUSE, RHEL | `kavra-1.0.0-1.x86_64.rpm` |
 | Arch, CachyOS, Manjaro | `kavra-1.0.0-1-x86_64.pkg.tar.zst` |
-| Qualquer Linux, sem senha de administrador | `Kavra-1.0.0-linux-x64.tar.gz` |
+| Qualquer Linux, sem instalar nada | `Kavra-1.0.0-x86_64.AppImage` |
+| Qualquer Linux, instalado só para o seu usuário | `Kavra-1.0.0-linux-x64.tar.gz` |
 
 Cada arquivo tem um `.sha256` ao lado, para conferir se o download chegou inteiro:
 
@@ -133,7 +134,7 @@ sha256sum -c kavra_1.0.0_amd64.deb.sha256                                 # Linu
 | Sistema | Requisito |
 |---|---|
 | **Windows** | Windows 10 ou 11, 64 bits |
-| **Linux** | x86_64 com glibc 2.31 ou mais nova (Ubuntu 20.04+, Debian 11+, Fedora, Arch e derivadas) e `fontconfig` |
+| **Linux** | x86_64 com glibc 2.31 ou mais nova (Ubuntu 20.04+, Debian 11+, Fedora, Arch e derivadas), `fontconfig` e ICU (`libicu`; o AppImage leva a sua) |
 | **Android** | Android 8.0 (API 26) ou mais novo |
 
 Não é preciso instalar o .NET: o programa já leva tudo o que precisa.
@@ -174,6 +175,17 @@ Sem interface gráfica: `./Instalar-Kavra --instalar --silencioso` (e `kavra --d
 | Arch, CachyOS, Manjaro | `kavra-1.0.0-1-x86_64.pkg.tar.zst` | `sudo pacman -U ./kavra-1.0.0-1-x86_64.pkg.tar.zst` |
 
 Remover: `sudo apt remove kavra`, `sudo dnf remove kavra` ou `sudo pacman -R kavra`.
+
+#### Opção C: AppImage (um arquivo só, sem instalar)
+
+```bash
+chmod +x Kavra-1.0.0-x86_64.AppImage
+./Kavra-1.0.0-x86_64.AppImage
+```
+
+Guarde o arquivo em um lugar fixo (por exemplo, `~/Aplicativos`): a integração com o navegador aponta para ele. Se mudar de lugar,
+abra o Kavra uma vez no lugar novo. Se o sistema reclamar de FUSE, instale o `fuse3` ou acrescente
+`--appimage-extract-and-run` ao comando. Para atualizar, troque o arquivo; para remover, apague-o.
 
 > **Dica (todas as opções):** instale o `libsecret` (comando `secret-tool`) para o Kavra guardar o acesso ao Dropbox no
 > cofre do sistema (KWallet, GNOME Keyring). Sem ele tudo funciona, mas o login do Dropbox é pedido de novo a cada abertura.
@@ -264,7 +276,7 @@ Bancos criados no Kavra abrem no KeePass, no KeePassXC e no Keepass2Android, e v
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download)
 - Para o Android: o *workload* `android` (`dotnet workload install android`), o Android SDK e o JDK 21
-- Para gerar os instaladores: Docker (pacotes `.deb`, `.rpm`, Arch e Windows) e `librsvg` (`rsvg-convert`)
+- Para gerar os instaladores: Docker (AppImage, pacotes `.deb`, `.rpm`, Arch e Windows) e `librsvg` (`rsvg-convert`)
 
 ### Computador (Linux e Windows)
 
@@ -294,7 +306,7 @@ cp secrets.props.example secrets.props    # arquivo ignorado pelo git
 ### Gerar os instaladores
 
 ```bash
-./packaging/empacotar.sh                  # todos: tar.gz, .deb, .rpm, Arch e Windows (em pacotes/)
+./packaging/empacotar.sh                  # todos: tar.gz, AppImage, .deb, .rpm, Arch e Windows (em pacotes/)
 ./packaging/empacotar.sh linux deb        # só alguns
 ```
 

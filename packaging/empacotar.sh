@@ -14,7 +14,7 @@
 # esses alvos sao pulados com aviso; o tar.gz nao precisa de Docker). Com KAVRA_ISCC (caminho do ISCC.exe, no Git Bash
 # do Windows) o instalador usa o Inno Setup instalado, sem Docker: e assim que o GitHub Actions gera o oficial.
 #
-# Uso: ./packaging/empacotar.sh [linux|deb|rpm|arch|windows|macos]...   (sem argumento: todos, menos macos)
+# Uso: ./packaging/empacotar.sh [linux|appimage|deb|rpm|arch|windows|macos]...   (sem argumento: todos, menos macos)
 # A versao vem de packaging/VERSAO. Gere DEPOIS do commit final: o pacote leva o carimbo do commit.
 set -eu
 
@@ -23,12 +23,13 @@ RAIZ=$(cd "$PASTA/.." && pwd)
 VERSAO=$(tr -d ' \n\r' < "$PASTA/VERSAO")
 PACOTES="$RAIZ/pacotes"
 BUILD="$RAIZ/build-pacotes"
-ALVOS=${*:-"linux deb rpm arch windows"}
+ALVOS=${*:-"linux appimage deb rpm arch windows"}
 IMAGEM_INNO="amake/innosetup:latest"
 IMAGEM_FPM="kavra-fpm:1"
+IMAGEM_APPIMAGE="kavra-appimage:1"
 
 for alvo in $ALVOS; do
-    case "$alvo" in linux | deb | rpm | arch | windows | macos) ;; *) echo "Alvo invalido: $alvo (use linux, deb, rpm, arch, windows ou macos)" >&2; exit 1 ;; esac
+    case "$alvo" in linux | appimage | deb | rpm | arch | windows | macos) ;; *) echo "Alvo invalido: $alvo (use linux, appimage, deb, rpm, arch, windows ou macos)" >&2; exit 1 ;; esac
 done
 
 # Sempre do zero: nada de restos de builds antigos misturados nos pacotes. Só ARQUIVOS são apagados:
@@ -39,6 +40,7 @@ apagar() { find "$PACOTES" -maxdepth 1 -type f \( "$@" \) -delete; }
 for alvo in $ALVOS; do
     case "$alvo" in
         linux) apagar -name 'Kavra-*-linux-x64.tar.gz*' -o -name 'Kavra-linux-x64*' ;;
+        appimage) apagar -name 'Kavra-*.AppImage*' ;;
         deb) apagar -name 'kavra_*.deb*' ;;
         rpm) apagar -name 'kavra-*.rpm*' ;;
         arch) apagar -name 'kavra-*.pkg.tar.zst*' ;;
@@ -89,6 +91,32 @@ empacotar_linux() {
     chmod 644 "$DIST/LEIA-ME.txt"
     tar -czf "$PACOTES/$NOME.tar.gz" -C "$BUILD" "$NOME"
     hash_de "$NOME.tar.gz"
+}
+
+# Um arquivo só, que roda sem instalar. O appimagetool e o runtime vêm da imagem (versões e somas em appimage/Dockerfile).
+empacotar_appimage() {
+    tem_docker appimage || return 0
+    publicar linux-x64
+    DIR="$BUILD/Kavra.AppDir"
+    rm -rf "$DIR" && mkdir -p "$DIR/usr/lib/kavra" "$DIR/usr/lib/icu" "$DIR/usr/share/metainfo"
+    cp "$PASTA/appimage/AppRun" "$DIR/AppRun"
+    cp "$BUILD/linux-x64/Kavra" "$DIR/usr/lib/kavra/Kavra"
+    chmod 755 "$DIR/AppRun" "$DIR/usr/lib/kavra/Kavra"
+    copiar_extensao "$DIR/usr/lib/kavra/extensao-navegador"
+    sed 's|^Exec=.*|Exec=Kavra|' "$PASTA/linux-pkg/kavra.desktop" > "$DIR/kavra.desktop"
+    cp "$PASTA/linux-pkg/kavra.metainfo.xml" "$DIR/usr/share/metainfo/kavra.metainfo.xml"
+    rsvg-convert -w 256 -h 256 "$PASTA/icone/icone-desktop.svg" -o "$DIR/kavra.png"
+    ln -s kavra.png "$DIR/.DirIcon"
+    ARQ="Kavra-$VERSAO-x86_64.AppImage"
+    docker image inspect "$IMAGEM_APPIMAGE" >/dev/null 2>&1 || docker build -q -t "$IMAGEM_APPIMAGE" "$PASTA/appimage" >/dev/null
+    docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e ARCH=x86_64 -e APPIMAGE_EXTRACT_AND_RUN=1 \
+        -v "$DIR:/AppDir" -v "$PACOTES:/saida" "$IMAGEM_APPIMAGE" sh -euc '
+            for l in uc i18n data; do cp -L "/usr/lib/x86_64-linux-gnu/libicu$l.so.72" /AppDir/usr/lib/icu/; done
+            cp /usr/share/doc/libicu72/copyright /AppDir/usr/lib/icu/LICENCA-ICU.txt
+            /opt/appimagetool --no-appstream --runtime-file /opt/runtime /AppDir "/saida/$1"' sh "$ARQ" >"$BUILD/appimage.log" 2>&1 \
+        || { cat "$BUILD/appimage.log" >&2; exit 1; }
+    chmod 755 "$PACOTES/$ARQ"
+    hash_de "$ARQ"
 }
 
 # Pasta com a árvore de arquivos do sistema (/opt, /usr) que deb, rpm e arch instalam.

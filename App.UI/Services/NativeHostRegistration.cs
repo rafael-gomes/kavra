@@ -10,15 +10,22 @@ namespace Kavra.Services;
 /// Registra o host nativo da extensão (Native Messaging) para o usuário atual, sem precisar de administrador.
 /// O manifesto aponta para um pequeno script que reabre o próprio executável do Kavra com <c>--native-host</c>
 /// (o manifesto não aceita argumentos). Linux e macOS: manifestos nas pastas de cada navegador que existir; Windows: chaves em
-/// HKCU. Remover desfaz tudo o que foi criado.
+/// HKCU. Remover desfaz tudo o que foi criado, menos a cópia da extensão (o navegador ainda pode estar usando a pasta).
+/// <paramref name="extensionSource"/>: só no AppImage, a pasta da extensão dentro dele, que some ao fechar o app; é copiada
+/// para a pasta de dados para o navegador poder carregá-la.
 /// </summary>
-public sealed class NativeHostRegistration(string homeDir, string dataDir, string exePath, bool windows, bool mac = false)
+public sealed class NativeHostRegistration(string homeDir, string dataDir, string exePath, bool windows, bool mac = false,
+    string? extensionSource = null)
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
     public static NativeHostRegistration ForCurrentUser() => new(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Vault.Core.AppPaths.DataDirectory,
-        Environment.ProcessPath ?? "Kavra", OperatingSystem.IsWindows(), OperatingSystem.IsMacOS());
+        AppImage.ExecutablePath ?? "Kavra", OperatingSystem.IsWindows(), OperatingSystem.IsMacOS(),
+        AppImage.Current is null ? null : Path.Combine(Path.GetDirectoryName(Environment.ProcessPath)!, LinuxInstaller.ExtensionFolderName));
+
+    /// <summary>Onde fica a cópia da extensão quando o Kavra roda de um AppImage.</summary>
+    public static string ExtensionCopy(string dataDir) => Path.Combine(dataDir, LinuxInstaller.ExtensionFolderName);
 
     public BrowserHostRegistrar AsRegistrar() => new(Register, Unregister);
 
@@ -72,6 +79,7 @@ public sealed class NativeHostRegistration(string homeDir, string dataDir, strin
     public void Register()
     {
         Directory.CreateDirectory(dataDir);
+        CopyExtension();
         if (windows)
         {
             File.WriteAllText(ScriptPath, $"@echo off\r\n\"{exePath}\" --native-host %*\r\n");
@@ -90,6 +98,19 @@ public sealed class NativeHostRegistration(string homeDir, string dataDir, strin
             if (!Directory.Exists(root)) continue;
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, BrowserExtensionInfo.HostName + ".json"), ManifestJson(firefox));
+        }
+    }
+
+    private void CopyExtension()
+    {
+        if (extensionSource is null || !Directory.Exists(extensionSource)) return;
+        var target = ExtensionCopy(dataDir);
+        foreach (var file in Directory.GetFiles(extensionSource, "*", SearchOption.AllDirectories))
+        {
+            var dest = Path.Combine(target, Path.GetRelativePath(extensionSource, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            // Conteúdo, e não File.Copy: dentro do AppImage os arquivos são só leitura, e a cópia herdaria isso.
+            File.WriteAllBytes(dest, File.ReadAllBytes(file));
         }
     }
 
