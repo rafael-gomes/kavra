@@ -9,7 +9,7 @@ levantamento ao atualizar pacotes (`dotnet list package --include-transitive`).
 | Componente | Versão | Licença | Para quê |
 |---|---|---|---|
 | [KeePassLib.Standard](https://www.nuget.org/packages/KeePassLib.Standard) (port do KeePassLib, de Dominik Reichl) | 2.57.1 | **GPL-2.0-or-later** | Formato KDBX, cifras, Argon2, merge |
-| [Avalonia](https://avaloniaui.net/) (Avalonia, .Desktop, .Android, .Themes.Fluent) | 12.1.6 | MIT | Interface multiplataforma |
+| [Avalonia](https://avaloniaui.net/) (Avalonia, .Desktop, .Android, .Themes.Fluent) | 12.2.2 | MIT | Interface multiplataforma |
 | [Atkinson Hyperlegible Next e Mono](https://www.brailleinstitute.org/freefont/) (Braille Institute) | — | SIL Open Font License 1.1 ([texto](App.UI/Assets/Licencas/OFL-Atkinson-Hyperlegible.txt)) | Tipografia da interface e das senhas |
 | [ZXing.Net](https://github.com/micjahn/ZXing.Net) | 0.16.11 | Apache-2.0 | Leitura de QR code |
 | [Simple Icons](https://simpleicons.org/) | 16.37.0 | CC0-1.0 | Logos que identificam o serviço de uma entrada |

@@ -93,6 +93,9 @@ Bancos de teste: `samples/pessoal-teste.kdbx` (senha `teste-pessoal`) e `samples
   via `TopLevel.InputPane`. Raiz com `TopLevel.AutoSafeAreaPadding="True"`.
 - **Campos de senha/código:** `TextInputOptions.ContentType="Password"`, `IsSensitive`, sem sugestões —
   senão o teclado da Samsung aprende o que foi digitado.
+- **Seleção primária (Linux):** desde o 12.2 o Avalonia copia para ela tudo o que se seleciona com o mouse, até senha revelada. `PrimarySelectionGuard`
+  impede no app inteiro (instalado em `App.axaml.cs`); ao atualizar o Avalonia, conferir se a cópia continua no `OnPointerReleased`.
+- **Atualizar o Avalonia:** todos os pacotes juntos, e ler nas notas da versão o que muda em área de transferência, campos de texto e teclado do Android.
 - **Trocar senha/keyfile/KDF:** feito (`VaultManager.Security.cs`, `MainViewModel.VaultSecurity.cs`; docs/seguranca-do-banco.md; testado no aparelho em 2026-11-12,
   exceto gerar keyfile novo e abrir com ele; a seção só aparece com banco aberto, aviso sem banco fica para depois). Em banco remoto a troca de chave só vale depois de enviada (`OpenVault.PreviousKey` serve para mesclar o
   remoto ainda cifrado com a chave antiga); sem conexão é desfeita. `IQuickUnlock.IsStrongOnly` permite regravar a biometria no mesmo modo.

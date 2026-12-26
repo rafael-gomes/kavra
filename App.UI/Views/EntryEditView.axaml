@@ -65,7 +65,7 @@
 
                 <TextBlock Classes="fieldLabel" Text="Usuário" Margin="0,8,0,0" />
                 <TextBox MinHeight="48" VerticalContentAlignment="Center" Text="{Binding EditUserName}"
-                         TextInputOptions.ShowSuggestions="False" />
+                         TextInputOptions.ShowSuggestions="False" TextInputOptions.IsSensitive="True" />
 
                 <TextBlock Classes="fieldLabel" Text="Senha" Margin="0,8,0,0" />
                 <TextBox FontFamily="{StaticResource MkSecretFont}" PasswordChar="{Binding IsEditPasswordVisible, Converter={x:Static k:PasswordMask.FromRevealed}}" MinHeight="48" VerticalContentAlignment="Center"
