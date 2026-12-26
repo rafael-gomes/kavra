@@ -849,33 +849,36 @@ public sealed class MainViewTests : IDisposable
         var (window, vm, _, _) = Show(width: PhoneWidth, height: PhoneHeight);
         await OpenAsync(vm, _pathA, PasswordA);
         var a = vm.Vaults.Single();
+        // Registra os avisos em vez de olhar logo depois de começar: a operação pode terminar antes da linha seguinte.
+        var shown = new List<string>();
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.WorkingMessage) && vm.WorkingMessage is { } m) shown.Add(m); };
 
         // Salvar entrada: o aviso aparece durante a gravação e sai quando ela termina.
         vm.SelectedEntry = vm.Entries.Single(e => e.Title == "GitHub");
         vm.EditSelectedCommand.Execute(null);
         vm.EditTitle = "GitHub Pessoal";
         var save = vm.SaveEditCommand.ExecuteAsync(null);
-        Assert.Equal("Salvando “GitHub Pessoal”…", vm.WorkingMessage);
         await save;
+        Assert.Contains("Salvando “GitHub Pessoal”…", shown);
         Assert.False(vm.IsWorking);
         Assert.Equal("“GitHub Pessoal” salva.", vm.StatusMessage);
 
         // Sincronizar agora.
         var sync = vm.SyncVaultCommand.ExecuteAsync(a);
-        Assert.Equal("Sincronizando “pessoal”…", vm.WorkingMessage);
         await sync;
+        Assert.Contains("Sincronizando “pessoal”…", shown);
         Assert.False(vm.IsWorking);
 
         // Pasta: criar e renomear.
         vm.BrowseVaultCommand.Execute(a);
         var create = vm.CurrentGroup!.NewSubgroupCommand.ExecuteAsync(null);
-        Assert.Equal("Criando a pasta…", vm.WorkingMessage);
         await create;
+        Assert.Contains("Criando a pasta…", shown);
         var n = vm.FolderRows.Single(r => r.IsRenaming);
         n.NameDraft = "Trabalho";
         var rename = n.CommitRenameCommand.ExecuteAsync(null);
-        Assert.Equal("Criando “Trabalho”…", vm.WorkingMessage);
         await rename;
+        Assert.Contains("Criando “Trabalho”…", shown);
         Assert.False(vm.IsWorking);
         Assert.Equal("Pasta “Trabalho” criada.", vm.StatusMessage);
     }
@@ -2432,8 +2435,8 @@ public sealed class MainViewTests : IDisposable
         var semRede = vm.SyncPendingAsync(); // já falhou ao baixar e está guardando a cópia
         docs.Online = true;
         await vm.SyncPendingAsync();         // a rede voltou: este pedido não pode ser descartado
+        Assert.False(vault.HasPendingChanges); // quem aguarda espera também a rodada seguinte
         await semRede;
-        Assert.False(vault.HasPendingChanges);
         Assert.Contains("enviadas", vm.StatusMessage);
     }
 

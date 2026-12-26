@@ -82,15 +82,20 @@ public partial class MainViewModel
     /// envia o que ficou offline e busca o que outro dispositivo gravou. Silencioso quando nada mudou ou continua
     /// sem conexão.
     /// </summary>
-    public async Task SyncPendingAsync()
+    public Task SyncPendingAsync()
     {
         if (_syncingAll)
         {
             // O foco vai e volta com frequência: uma rodada por vez. Mas o pedido não se perde: a rodada atual pode ter
-            // começado sem rede, então outra vem logo depois (uma só, por mais pedidos que cheguem).
+            // começado sem rede, então outra vem logo depois (uma só, por mais pedidos que cheguem). Quem aguarda espera as duas.
             _syncAgain = true;
-            return;
+            return _syncRun;
         }
+        return _syncRun = RunSyncAsync();
+    }
+
+    private async Task RunSyncAsync()
+    {
         _syncingAll = true;
         try
         {
@@ -106,6 +111,7 @@ public partial class MainViewModel
         }
     }
 
+    private Task _syncRun = Task.CompletedTask;
     private bool _syncingAll;
     private bool _syncAgain;
 
