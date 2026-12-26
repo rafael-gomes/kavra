@@ -21,6 +21,10 @@ LINUX (64 bits) - escolha como instalar
        Fedora, openSUSE, RHEL... kavra-<versao>-1.x86_64.rpm         sudo dnf install ./kavra-<versao>-1.x86_64.rpm
        Arch, CachyOS, Manjaro... kavra-<versao>-1-x86_64.pkg.tar.zst sudo pacman -U ./kavra-<versao>-1-x86_64.pkg.tar.zst
      Remover: sudo apt remove kavra | sudo dnf remove kavra | sudo pacman -R kavra
+  3) Um arquivo so, sem instalar (AppImage):
+       Kavra-<versao>-x86_64.AppImage
+     Torne executavel (chmod +x) e abra. Guarde em um lugar fixo. Se reclamar de FUSE, instale o fuse3 ou use
+     --appimage-extract-and-run.
 
 MACOS 13 ou mais novo (Apple Silicon e Intel)
   Kavra-<versao>-macos-arm64.dmg (M1/M2/M3...) ou Kavra-<versao>-macos-x64.dmg (Intel)

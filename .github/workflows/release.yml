@@ -1,6 +1,6 @@
 name: Publicar versão
 
-# Ao criar uma tag "vX.Y.Z", gera os instaladores (tar.gz, .deb, .rpm, Arch e Windows) e os anexa a uma Release.
+# Ao criar uma tag "vX.Y.Z", gera os instaladores (tar.gz, AppImage, .deb, .rpm, Arch e Windows) e os anexa a uma Release.
 # A Release nasce como RASCUNHO: anexe o APK (gerado localmente com packaging/apk-release.sh, porque a chave de assinatura do
 # Android não sai do computador do mantenedor), confira os arquivos e só então publique (docs/instaladores.md).
 # Para embutir o App key do Dropbox nos pacotes oficiais, cadastre o segredo
@@ -38,7 +38,7 @@ jobs:
       - name: Gerar os pacotes
         env:
           KAVRA_DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
-        run: ./packaging/empacotar.sh linux deb rpm arch
+        run: ./packaging/empacotar.sh linux appimage deb rpm arch
       - uses: actions/upload-artifact@v4
         with:
           name: pacotes-linux

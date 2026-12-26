@@ -1,0 +1,8 @@
+#!/bin/sh
+# Entrada do AppImage. Usa a ICU do sistema; a que vem junto só entra se ele não tiver nenhuma, para não influenciar os
+# programas que o Kavra abre (navegador, secret-tool).
+AQUI=${APPDIR:-$(dirname "$(readlink -f "$0")")}
+if ! { PATH="$PATH:/sbin:/usr/sbin" ldconfig -p 2>/dev/null | grep -q 'libicuuc\.so\.'; }; then
+    export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$AQUI/usr/lib/icu"
+fi
+exec "$AQUI/usr/lib/kavra/Kavra" "$@"

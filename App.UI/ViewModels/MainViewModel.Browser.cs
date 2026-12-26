@@ -37,6 +37,8 @@ public partial class MainViewModel : IPairingApprover, IBrowserSaveSink
 
     private static string? FindExtensionFolder()
     {
+        // No AppImage a pasta ao lado do executável é temporária: a cópia é feita ao ligar a integração.
+        if (Services.AppImage.Current is not null) return Services.NativeHostRegistration.ExtensionCopy(Vault.Core.AppPaths.DataDirectory);
         var exeDir = System.IO.Path.GetDirectoryName(Environment.ProcessPath ?? "");
         string?[] candidates =
         [
