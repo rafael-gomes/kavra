@@ -71,8 +71,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    name: Criar a Release (rascunho)
-    if: github.ref_type == 'tag'
+    name: Conferir os pacotes e criar a Release (rascunho)
     needs: [linux, windows]
     runs-on: ubuntu-latest
     permissions:
@@ -83,11 +82,13 @@ jobs:
           pattern: pacotes-*
           path: pacotes
           merge-multiple: true
-      - name: Conferir as somas e criar o rascunho
+      - name: Conferir as somas
+        run: cd pacotes && ls -l && sha256sum -c ./*.sha256
+      - name: Criar o rascunho
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd pacotes && sha256sum -c ./*.sha256)
           pre=""
           case "$GITHUB_REF_NAME" in v0.*) pre="--prerelease" ;; esac
           gh release create "$GITHUB_REF_NAME" pacotes/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft $pre \
