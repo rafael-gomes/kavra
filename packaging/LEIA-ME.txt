@@ -1,0 +1,47 @@
+Kavra - qual arquivo usar
+=========================
+
+Kavra e um gerenciador de senhas compativel com KeePass (KDBX), para computador e celular.
+Cada arquivo abaixo tem um .sha256 ao lado, para conferir se o download chegou inteiro:
+    sha256sum -c <arquivo>.sha256
+
+WINDOWS 10/11 (64 bits)
+  Instalar-Kavra-<versao>.exe
+  De dois cliques e siga o assistente. Instala so para o seu usuario, sem precisar de administrador.
+  O Windows pode avisar "O Windows protegeu o computador" (o instalador ainda nao e assinado):
+  clique em "Mais informacoes" e depois em "Executar assim mesmo".
+  Atualizar: rode o instalador novo. Remover: Configuracoes > Aplicativos.
+
+LINUX (64 bits) - escolha como instalar
+  1) Extrair e clicar (so para o seu usuario, sem senha de administrador, em qualquer distro):
+       Kavra-<versao>-linux-x64.tar.gz
+     Extraia e de dois cliques em "Instalar-Kavra" (assistente grafico). Detalhes no LEIA-ME dentro do pacote.
+  2) Pelo gerenciador de pacotes da distro (para todos os usuarios do computador):
+       Debian, Ubuntu, Mint...   kavra_<versao>_amd64.deb            sudo apt install ./kavra_<versao>_amd64.deb
+       Fedora, openSUSE, RHEL... kavra-<versao>-1.x86_64.rpm         sudo dnf install ./kavra-<versao>-1.x86_64.rpm
+       Arch, CachyOS, Manjaro... kavra-<versao>-1-x86_64.pkg.tar.zst sudo pacman -U ./kavra-<versao>-1-x86_64.pkg.tar.zst
+     Remover: sudo apt remove kavra | sudo dnf remove kavra | sudo pacman -R kavra
+
+MACOS 13 ou mais novo (Apple Silicon e Intel)
+  Kavra-<versao>-macos-arm64.dmg (M1/M2/M3...) ou Kavra-<versao>-macos-x64.dmg (Intel)
+  Abra o .dmg e arraste Kavra para Aplicativos. Sem certificado Apple o app so e assinado "ad-hoc": na primeira vez o macOS
+  recusa abrir. Clique com o botao direito no Kavra > Abrir > Abrir (ou Ajustes do Sistema > Privacidade e Seguranca >
+  "Abrir mesmo assim"). Conferir o download: shasum -a 256 -c <arquivo>.sha256
+  Auto-type: o atalho global e Control+Opcao+A e o macOS pede a permissao de Acessibilidade (Ajustes do Sistema > Privacidade e
+  Seguranca > Acessibilidade). O macOS ainda esta em testes: roteiro em docs/macos-teste.md.
+  Remover: arraste o Kavra do Aplicativos para o Lixo.
+
+Seus bancos (.kdbx) e as configuracoes (~/.config/Kavra no Linux, %APPDATA%\Kavra no Windows, ~/Library/Application Support/Kavra no macOS) nunca sao
+apagados ao atualizar ou remover. Em Configuracoes, o Kavra mostra a versao e o "build" (commit) do pacote.
+
+No Linux, para guardar o acesso ao Dropbox no cofre do sistema (KWallet, GNOME Keyring), instale o libsecret
+(comando secret-tool). Sem ele o app funciona, mas pede o login do Dropbox de novo a cada abertura.
+
+Auto-type (digitar na janela em foco): no Linux/Wayland o sistema pergunta uma vez se o Kavra pode controlar o
+teclado; aceite. No Windows o atalho global e Ctrl+Alt+A (nao digita em programas abertos como administrador).
+
+Extensao de navegador (Chrome/Chromium/Edge/Brave e Firefox): vem junto, na pasta "extensao-navegador" ao lado
+do programa instalado (Windows: %LOCALAPPDATA%\Programs\Kavra; deb/rpm/Arch: /opt/kavra; tar.gz: ~/.local/opt/kavra).
+No Kavra, ligue Configuracoes > Navegador (a tela mostra o caminho exato da pasta), carregue a pasta no navegador
+(chrome://extensions > modo desenvolvedor > Carregar sem compactacao; Firefox: about:debugging > Carregar extensao
+temporaria > manifest.json), reinicie o navegador e clique no icone do Kavra para parear. Detalhes: docs/navegador.md.

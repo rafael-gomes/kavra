@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kavra
+GenericName=Gerenciador de senhas
+Comment=Gerenciador de senhas compatível com KeePass (KDBX)
+Exec=/usr/bin/kavra
+Icon=kavra
+Terminal=false
+Categories=Utility;Security;
+Keywords=senha;password;keepass;kdbx;cofre;
+StartupWMClass=Kavra

@@ -1,0 +1,109 @@
+<!-- Lixeira: o que foi excluído em cada banco aberto. Restaurar devolve à pasta de origem; apagar de vez pede confirmação. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Kavra.ViewModels"
+             x:Class="Kavra.Views.RecycleBinView"
+             x:DataType="vm:MainViewModel">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="4,8,16,4">
+            <Button Classes="icon" Command="{Binding CloseRecycleBinCommand}" ToolTip.Tip="Fechar (Esc)"
+                    AutomationProperties.Name="Fechar lixeira">
+                <PathIcon Data="{StaticResource IconClose}" />
+            </Button>
+            <TextBlock Grid.Column="1" Classes="title" Text="Lixeira" VerticalAlignment="Center" Margin="12,0" />
+        </Grid>
+
+        <Panel>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="8" Margin="16,4,16,32">
+                    <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="13"
+                               Text="O que você exclui fica aqui até apagar de vez. Restaurar devolve à pasta de onde saiu." />
+
+                    <ItemsControl ItemsSource="{Binding RecycleBinSections}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RecycleBinSection">
+                                <StackPanel Spacing="8" Margin="0,8,0,0">
+                                    <!-- Cabeçalho do banco: nome, quantidade e "Esvaziar" (com confirmação) -->
+                                    <Grid ColumnDefinitions="*,Auto" Margin="4,0,0,0">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Classes="muted" FontSize="12" Text="{Binding CountText}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="tonal" Content="Esvaziar" MinHeight="44"
+                                                IsVisible="{Binding !IsConfirmingEmpty}" Command="{Binding AskEmptyCommand}"
+                                                AutomationProperties.Name="Esvaziar a lixeira do banco" />
+                                    </Grid>
+                                    <Border Classes="card" Padding="16,12" IsVisible="{Binding IsConfirmingEmpty}">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock TextWrapping="Wrap">
+                                                <Run Text="Apagar de vez tudo o que está na lixeira de " /><Run Text="{Binding Name}" FontWeight="SemiBold" /><Run Text="? Não dá para desfazer." />
+                                            </TextBlock>
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <Button Classes="tonal accent" Content="Esvaziar" MinHeight="44"
+                                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).EmptyRecycleBinCommand}"
+                                                        CommandParameter="{Binding}" AutomationProperties.Name="Confirmar esvaziar" />
+                                                <Button Classes="tonal" Content="Cancelar" MinHeight="44" Command="{Binding CancelEmptyCommand}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:RecycleBinRow">
+                                                <Border Classes="card" Padding="12,10" Margin="0,0,0,8">
+                                                    <StackPanel Spacing="8">
+                                                        <Grid ColumnDefinitions="Auto,*">
+                                                            <Border Width="40" Height="40" CornerRadius="12" VerticalAlignment="Top"
+                                                                    Background="{DynamicResource MkCardBg}">
+                                                                <Panel>
+                                                                    <PathIcon Data="{StaticResource IconFolder}" Width="20" Height="20"
+                                                                              IsVisible="{Binding IsGroup}" />
+                                                                    <PathIcon Data="{StaticResource IconKey}" Width="20" Height="20"
+                                                                              IsVisible="{Binding !IsGroup}" />
+                                                                </Panel>
+                                                            </Border>
+                                                            <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="2">
+                                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                                <TextBlock Classes="muted" FontSize="13" Text="{Binding Detail}" TextWrapping="Wrap"
+                                                                           IsVisible="{Binding HasDetail}" />
+                                                                <TextBlock Classes="muted" FontSize="12" Text="{Binding Origin}" TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <WrapPanel ItemSpacing="8" LineSpacing="8" IsVisible="{Binding !IsConfirmingDelete}">
+                                                            <Button Classes="tonal" Content="Restaurar" MinHeight="44"
+                                                                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RestoreFromRecycleBinCommand}"
+                                                                    CommandParameter="{Binding}" AutomationProperties.Name="Restaurar" />
+                                                            <Button Classes="tonal" Content="Apagar de vez" MinHeight="44"
+                                                                    Command="{Binding AskDeleteCommand}" AutomationProperties.Name="Apagar de vez" />
+                                                        </WrapPanel>
+                                                        <StackPanel Spacing="8" IsVisible="{Binding IsConfirmingDelete}">
+                                                            <TextBlock Text="Apagar de vez? Não dá para desfazer." TextWrapping="Wrap" />
+                                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                <Button Classes="tonal accent" Content="Apagar" MinHeight="44"
+                                                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).DeleteFromRecycleBinCommand}"
+                                                                        CommandParameter="{Binding}" AutomationProperties.Name="Confirmar apagar de vez" />
+                                                                <Button Classes="tonal" Content="Cancelar" MinHeight="44"
+                                                                        Command="{Binding CancelDeleteCommand}" />
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <StackPanel IsVisible="{Binding RecycleBinIsEmpty}" Spacing="8" Margin="24"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                <PathIcon Data="{StaticResource KpIcon43}" Width="40" Height="40" HorizontalAlignment="Center"
+                          Foreground="{DynamicResource MkMutedText}" />
+                <TextBlock Classes="muted" Text="A lixeira está vazia." TextAlignment="Center" />
+            </StackPanel>
+        </Panel>
+    </DockPanel>
+</UserControl>

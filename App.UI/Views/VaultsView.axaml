@@ -1,0 +1,324 @@
+<!-- Tela "Bancos": abertos + recentes + abrir. Página inteira no celular; painel lateral no desktop. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Kavra.ViewModels"
+             xmlns:c="using:Kavra.Controls"
+             xmlns:core="using:Vault.Core"
+             xmlns:local="using:Kavra"
+             x:Class="Kavra.Views.VaultsView"
+             x:DataType="vm:MainViewModel">
+    <DockPanel>
+        <!-- Título (é uma aba: sem "voltar"; com nenhum banco aberto é a tela de boas-vindas) -->
+        <TextBlock DockPanel.Dock="Top" Text="Bancos" FontSize="26" FontWeight="Bold" Margin="16,14,16,4"
+                   IsVisible="{Binding HasVaults}" />
+
+        <!-- Ações principais embaixo, ao alcance do polegar -->
+        <Button DockPanel.Dock="Bottom" Classes="tonal" Margin="16,0,16,12" HorizontalAlignment="Stretch"
+                Background="Transparent" HorizontalContentAlignment="Center" Command="{Binding OpenSettingsCommand}"
+                IsVisible="{Binding !HasVaults}"
+                AutomationProperties.Name="Configurações" ToolTip.Tip="Configurações (Ctrl+,)">
+            <TextBlock Text="Configurações" VerticalAlignment="Center" />
+        </Button>
+        <Button DockPanel.Dock="Bottom" Classes="tonal" Margin="16,0,16,12" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center" Command="{Binding ShowCreateFormCommand}"
+                AutomationProperties.Name="Criar banco" ToolTip.Tip="Criar banco novo (Ctrl+Shift+N)">
+            <TextBlock Text="Criar banco novo" VerticalAlignment="Center" />
+        </Button>
+        <Button DockPanel.Dock="Bottom" Classes="primary" Classes.accent="{Binding !CanUnlockAllWithBiometrics}" Margin="16,0,16,16"
+                HorizontalAlignment="Stretch" Command="{Binding ShowOpenFormCommand}"
+                ToolTip.Tip="Abrir banco (Ctrl+O)">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{StaticResource IconAdd}" Width="18" Height="18" />
+                <TextBlock Text="Abrir banco" VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
+        <Button DockPanel.Dock="Bottom" Classes="primary accent" Margin="16,8,16,8" HorizontalAlignment="Stretch"
+                IsVisible="{Binding CanUnlockAllWithBiometrics}" Command="{Binding UnlockAllWithBiometricsCommand}"
+                AutomationProperties.Name="Desbloquear com biometria">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{StaticResource IconFingerprint}" Width="20" Height="20" />
+                <TextBlock Text="{Binding UnlockAllWithBiometricsLabel}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
+
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="0" Margin="0,0,0,8">
+                <!-- Estado vazio -->
+                <StackPanel IsVisible="{Binding !HasVaults}" Margin="24,32,24,8" Spacing="8">
+                    <Image Source="avares://Kavra.UI/Assets/Icon.png" Width="72" Height="72" HorizontalAlignment="Center"
+                           AutomationProperties.Name="Kavra" />
+                    <TextBlock Text="Nenhum banco aberto" FontSize="20" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                    <TextBlock Classes="muted" TextAlignment="Center" TextWrapping="Wrap"
+                               Text="Abra um ou mais arquivos .kdbx, locais ou do Dropbox. Todos ficam abertos ao mesmo tempo e a busca procura em todos." />
+                </StackPanel>
+
+                <!-- Abertos -->
+                <TextBlock Classes="section" Text="ABERTOS" IsVisible="{Binding HasVaults}" />
+                <ItemsControl ItemsSource="{Binding Vaults}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="core:OpenVault">
+                            <Border Classes="card" Margin="12,0,12,8" Padding="4">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" MinHeight="56">
+                              <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent"
+                                      Padding="8" CornerRadius="12"
+                                      Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).BrowseVaultCommand}"
+                                      CommandParameter="{Binding}" ToolTip.Tip="Abrir as pastas deste banco"
+                                      AutomationProperties.Name="Abrir pastas do banco">
+                               <Grid ColumnDefinitions="Auto,*">
+                                <Border Classes="avatar"
+                                        Background="{Binding DisplayName, Converter={x:Static local:VaultBrushConverter.Instance}}">
+                                    <PathIcon Data="{StaticResource IconLock}" Width="18" Height="18" Foreground="White" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="muted" FontSize="12" Text="{Binding Location}"
+                                               TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding Location}" />
+                                    <TextBlock Classes="muted" FontSize="12"
+                                               IsVisible="{Binding LastCheckedAt, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                               Text="{Binding LastCheckedAt, StringFormat='Verificado às {0:HH:mm}'}" />
+                                    <!-- Offline / alterações ainda não enviadas -->
+                                    <StackPanel Spacing="4" Margin="0,2,0,0"
+                                                IsVisible="{Binding StatusText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                        <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding StatusText}"
+                                                   TextWrapping="Wrap" Foreground="{DynamicResource MkError}" />
+                                        <Button Classes="primary accent" Content="Reconectar" FontSize="13" MinHeight="40" Padding="14,0" HorizontalAlignment="Left"
+                                                IsVisible="{Binding NeedsReconnect}"
+                                                AutomationProperties.Name="Reconectar Dropbox"
+                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ReconnectDropboxCommand}" />
+                                        <Button Classes="tonal" Content="Sincronizar" FontSize="13" MinHeight="40" Padding="14,0" HorizontalAlignment="Left"
+                                                IsVisible="{Binding !NeedsReconnect}"
+                                                AutomationProperties.Name="Sincronizar banco"
+                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SyncVaultCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </StackPanel>
+                               </Grid>
+                              </Button>
+                                <Button Grid.Column="1" Classes="icon" ToolTip.Tip="Sincronizar agora (busca o que outro aparelho gravou)"
+                                        AutomationProperties.Name="Sincronizar agora"
+                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SyncVaultCommand}"
+                                        CommandParameter="{Binding}">
+                                    <PathIcon Data="{StaticResource IconRefresh}" />
+                                </Button>
+                                <Button Grid.Column="2" Classes="icon" ToolTip.Tip="Renomear (só o nome mostrado no app)"
+                                        AutomationProperties.Name="Renomear banco"
+                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).StartRenameVaultCommand}"
+                                        CommandParameter="{Binding}">
+                                    <PathIcon Data="{StaticResource IconEdit}" />
+                                </Button>
+                                <Button Grid.Column="3" Classes="icon" ToolTip.Tip="Fechar este banco"
+                                        AutomationProperties.Name="Fechar banco"
+                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).CloseVaultCommand}"
+                                        CommandParameter="{Binding}">
+                                    <PathIcon Data="{StaticResource IconClose}" />
+                                </Button>
+                            </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Grupos: tocar filtra a lista (inclui os subgrupos); ⋮ abre criar/renomear/excluir -->
+                <TextBlock Classes="section" Text="GRUPOS" IsVisible="False" />
+                <TextBox Margin="16,0,16,6" MinHeight="44" CornerRadius="22" VerticalContentAlignment="Center"
+                         Padding="8,0,12,0" Text="{Binding GroupTreeFilter}" IsVisible="False"
+                         TextInputOptions.ShowSuggestions="False" PlaceholderText="Filtrar grupos"
+                         AutomationProperties.Name="Filtrar grupos">
+                    <TextBox.InnerLeftContent>
+                        <PathIcon Data="{StaticResource IconSearch}" Width="18" Height="18" Margin="12,0,2,0"
+                                  Foreground="{DynamicResource MkMutedText}" />
+                    </TextBox.InnerLeftContent>
+                </TextBox>
+                <ItemsControl ItemsSource="{Binding GroupRows}" IsVisible="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:GroupNode">
+                            <StackPanel Margin="8,0,4,0">
+                                <!-- Linha normal -->
+                                <Border CornerRadius="12" Classes.selected="{Binding IsSelected}"
+                                        IsVisible="{Binding IsDisplaying}">
+                                    <Border.Styles>
+                                        <Style Selector="Border.selected">
+                                            <Setter Property="Background" Value="{DynamicResource MkSelected}" />
+                                        </Style>
+                                    </Border.Styles>
+                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" MinHeight="48">
+                                        <Border Width="{Binding Indent}" />
+                                        <Button Grid.Column="1" Classes="icon" Width="40" Height="40" Padding="9"
+                                                IsEnabled="{Binding HasChildren}" Opacity="{Binding HasChildren, Converter={x:Static local:ChevronOpacityConverter.Instance}}"
+                                                Command="{Binding ToggleExpandedCommand}"
+                                                ToolTip.Tip="Expandir ou recolher" AutomationProperties.Name="Expandir ou recolher grupo">
+                                            <PathIcon Data="{StaticResource IconArrowBack}"
+                                                      RenderTransform="{Binding IsExpanded, Converter={x:Static local:ChevronRotationConverter.Instance}}" />
+                                        </Button>
+                                        <Button Grid.Column="2" Background="Transparent" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Stretch" Padding="4,0" MinHeight="48" CornerRadius="12"
+                                                Command="{Binding SelectCommand}" AutomationProperties.Name="Filtrar por grupo">
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <c:ItemIcon Group="{Binding Info}" VaultId="{Binding Vault.Id}" Size="26" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis"
+                                                               FontWeight="{Binding IsRoot, Converter={x:Static local:RootWeightConverter.Instance}}" />
+                                                    <TextBlock Classes="muted" FontSize="12" Text="{Binding Subtitle}"
+                                                               TextTrimming="PathSegmentEllipsis"
+                                                               IsVisible="{Binding Subtitle, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+                                        <TextBlock Grid.Column="3" Classes="muted" FontSize="13" VerticalAlignment="Center"
+                                                   Margin="4,0,0,0" Text="{Binding EntryCount}" />
+                                        <Button Grid.Column="4" Classes="icon" Width="40" Height="40" Padding="9"
+                                                Command="{Binding ToggleActionsCommand}"
+                                                ToolTip.Tip="Mais ações" AutomationProperties.Name="Ações do grupo">
+                                            <PathIcon Data="{StaticResource IconMoreVert}" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Ações do grupo -->
+                                <WrapPanel IsVisible="{Binding IsActionsOpen}" Margin="48,0,0,6">
+                                    <Button Classes="tonal" Content="Novo subgrupo" Margin="0,0,6,6"
+                                            Command="{Binding NewSubgroupCommand}" AutomationProperties.Name="Novo subgrupo" />
+                                    <Button Classes="tonal" Content="Renomear" Margin="0,0,6,6" IsVisible="{Binding !IsRoot}"
+                                            Command="{Binding StartRenameCommand}" AutomationProperties.Name="Renomear grupo" />
+                                    <Button Classes="tonal" Content="Mover" Margin="0,0,6,6" IsVisible="{Binding !IsRoot}"
+                                            Command="{Binding MoveCommand}" AutomationProperties.Name="Mover grupo" />
+                                    <Button Classes="tonal" Content="Ícone" Margin="0,0,6,6"
+                                            Command="{Binding ChangeIconCommand}" AutomationProperties.Name="Trocar o ícone do grupo" />
+                                    <Button Classes="tonal" Content="Excluir" Margin="0,0,6,6" IsVisible="{Binding !IsRoot}"
+                                            Command="{Binding AskDeleteCommand}" AutomationProperties.Name="Excluir grupo" />
+                                </WrapPanel>
+
+                                <!-- Renomear -->
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" MinHeight="48" IsVisible="{Binding IsRenaming}">
+                                    <Border Width="{Binding Indent}" />
+                                    <TextBox Grid.Column="1" Margin="40,0,4,0" MinHeight="44" VerticalContentAlignment="Center"
+                                             Text="{Binding NameDraft}" TextInputOptions.ShowSuggestions="False"
+                                             AutomationProperties.Name="Nome do grupo">
+                                        <TextBox.KeyBindings>
+                                            <KeyBinding Gesture="Enter" Command="{Binding CommitRenameCommand}" />
+                                            <KeyBinding Gesture="Escape" Command="{Binding CancelRenameCommand}" />
+                                        </TextBox.KeyBindings>
+                                    </TextBox>
+                                    <Button Grid.Column="2" Classes="icon" Width="40" Height="40" Padding="9"
+                                            Command="{Binding CommitRenameCommand}" ToolTip.Tip="Salvar nome"
+                                            AutomationProperties.Name="Salvar nome do grupo">
+                                        <PathIcon Data="{StaticResource IconCheck}" />
+                                    </Button>
+                                    <Button Grid.Column="3" Classes="icon" Width="40" Height="40" Padding="9"
+                                            Command="{Binding CancelRenameCommand}" ToolTip.Tip="Cancelar"
+                                            AutomationProperties.Name="Cancelar renomear">
+                                        <PathIcon Data="{StaticResource IconClose}" />
+                                    </Button>
+                                </Grid>
+
+                                <!-- Confirmar exclusão -->
+                                <Border Classes="card" Margin="8,2,4,6" Padding="12" IsVisible="{Binding IsConfirmingDelete}">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock TextWrapping="Wrap">
+                                            <Run Text="Excluir " /><Run Text="{Binding Name}" FontWeight="SemiBold" /><Run Text=" e tudo dentro dele? Vai para a lixeira do banco." />
+                                        </TextBlock>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Button Classes="tonal accent" Content="Excluir" Command="{Binding ConfirmDeleteCommand}"
+                                                    AutomationProperties.Name="Confirmar exclusão do grupo" />
+                                            <Button Classes="tonal" Content="Cancelar" Command="{Binding CancelDeleteCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Recentes: um toque leva ao desbloqueio só pedindo a senha -->
+                <!-- Atalho para a saúde (no desktop ela é uma aba do trilho) -->
+                <Button Margin="12,12,12,0" Padding="16,12" CornerRadius="16" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch" Background="{DynamicResource MkCardBg}"
+                        IsVisible="{Binding HasVaults}" Command="{Binding OpenHealthCommand}"
+                        AutomationProperties.Name="Saúde dos bancos">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <PathIcon Data="{StaticResource IconHealth}" Width="22" Height="22" Foreground="{DynamicResource SystemAccentColor}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="Saúde dos bancos" FontWeight="SemiBold" />
+                            <TextBlock Classes="muted" FontSize="12" Text="Senhas fracas, repetidas, vencidas e vazadas" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <PathIcon Grid.Column="2" Data="{StaticResource IconArrowBack}" Width="18" Height="18" RenderTransform="rotate(180deg)"
+                                  Foreground="{DynamicResource MkMutedText}" />
+                    </Grid>
+                </Button>
+                <!-- Lixeira de todos os bancos abertos -->
+                <Button Margin="12,8,12,0" Padding="16,12" CornerRadius="16" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch" Background="{DynamicResource MkCardBg}"
+                        IsVisible="{Binding HasVaults}" Command="{Binding OpenRecycleBinCommand}"
+                        AutomationProperties.Name="Lixeira">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <PathIcon Data="{StaticResource KpIcon43}" Width="22" Height="22" Foreground="{DynamicResource SystemAccentColor}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="Lixeira" FontWeight="SemiBold" />
+                            <TextBlock Classes="muted" FontSize="12" Text="Restaurar ou apagar de vez o que foi excluído" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <PathIcon Grid.Column="2" Data="{StaticResource IconArrowBack}" Width="18" Height="18" RenderTransform="rotate(180deg)"
+                                  Foreground="{DynamicResource MkMutedText}" />
+                    </Grid>
+                </Button>
+
+                <TextBlock Classes="section" Text="RECENTES" IsVisible="{Binding HasRecentVaults}" />
+                <ItemsControl ItemsSource="{Binding RecentVaults}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="core:RecentVault">
+                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="8,0,4,0">
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                        Background="Transparent" Padding="8" MinHeight="56" CornerRadius="12"
+                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenRecentCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Panel>
+                                            <Border Classes="avatar" Background="{DynamicResource MkSurfaceVariant}">
+                                                <PathIcon Data="{StaticResource IconCloud}" Width="18" Height="18"
+                                                          Foreground="{DynamicResource MkMutedText}" />
+                                            </Border>
+                                            <!-- Selo: este banco abre com biometria -->
+                                            <Border Width="20" Height="20" CornerRadius="10" Margin="0,0,-4,-4"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                    Background="{DynamicResource SystemAccentColor}">
+                                                <Border.IsVisible>
+                                                    <MultiBinding Converter="{x:Static local:BiometricBadgeConverter.Instance}">
+                                                        <Binding Path="$parent[UserControl].((vm:MainViewModel)DataContext).BiometricKeys" />
+                                                        <Binding Path="ProviderId" />
+                                                        <Binding Path="Path" />
+                                                    </MultiBinding>
+                                                </Border.IsVisible>
+                                                <PathIcon Data="{StaticResource IconFingerprint}" Width="13" Height="13"
+                                                          Foreground="White" />
+                                            </Border>
+                                        </Panel>
+                                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="muted" FontSize="12" TextTrimming="PathSegmentEllipsis">
+                                                <Run Text="{Binding ProviderId}" /><Run Text=": " /><Run Text="{Binding ShownPath}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                                <Button Grid.Column="1" Classes="icon" ToolTip.Tip="Renomear (só o nome mostrado no app)"
+                                        AutomationProperties.Name="Renomear banco recente"
+                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).StartRenameRecentCommand}"
+                                        CommandParameter="{Binding}">
+                                    <PathIcon Data="{StaticResource IconEdit}" />
+                                </Button>
+                                <Button Grid.Column="2" Classes="icon" ToolTip.Tip="Remover dos recentes"
+                                        AutomationProperties.Name="Remover dos recentes"
+                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ForgetRecentCommand}"
+                                        CommandParameter="{Binding}">
+                                    <PathIcon Data="{StaticResource IconClose}" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

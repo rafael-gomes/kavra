@@ -1,0 +1,129 @@
+google|google.com google.com.br accounts.google.com myaccount.google.com|
+gmail|mail.google.com gmail.com|com.google.android.gm
+youtube|youtube.com youtu.be|com.google.android.youtube
+youtubemusic|music.youtube.com|com.google.android.apps.youtube.music
+googledrive|drive.google.com|com.google.android.apps.docs
+googleplay|play.google.com|com.android.vending
+googlecloud|cloud.google.com console.cloud.google.com|
+firebase|firebase.google.com console.firebase.google.com|
+googlegemini|gemini.google.com|com.google.android.apps.bard
+googlemeet|meet.google.com|com.google.android.apps.tachyon
+github|github.com|com.github.android
+gitlab|gitlab.com|
+bitbucket|bitbucket.org|
+apple|apple.com appleid.apple.com account.apple.com|
+icloud|icloud.com|
+appstore|apps.apple.com|
+applemusic|music.apple.com|com.apple.android.music
+appletv|tv.apple.com|
+netflix|netflix.com|com.netflix.mediaclient
+spotify|spotify.com accounts.spotify.com|com.spotify.music
+deezer|deezer.com|deezer.android.app
+twitch|twitch.tv|tv.twitch.android.app
+hbomax|hbomax.com max.com|
+paramountplus|paramountplus.com|
+crunchyroll|crunchyroll.com|com.crunchyroll.crunchyroid
+mubi|mubi.com|
+tidal|tidal.com|
+soundcloud|soundcloud.com|com.soundcloud.android
+audible|audible.com audible.com.br|com.audible.application
+nubank|nubank.com.br|com.nu.production
+picpay|picpay.com|com.picpay
+mercadopago|mercadopago.com.br mercadopago.com|com.mercadopago.wallet
+paypal|paypal.com|com.paypal.android.p2pmobile
+wise|wise.com|com.transferwise.android
+revolut|revolut.com|com.revolut.revolut
+binance|binance.com|com.binance.dev
+coinbase|coinbase.com|com.coinbase.android
+stripe|stripe.com dashboard.stripe.com|
+americanexpress|americanexpress.com|
+ifood|ifood.com.br|br.com.brainweb.ifood
+uber|uber.com auth.uber.com|com.ubercab
+ubereats|ubereats.com|com.ubercab.eats
+airbnb|airbnb.com airbnb.com.br|com.airbnb.android
+tripadvisor|tripadvisor.com tripadvisor.com.br|
+expedia|expedia.com|
+facebook|facebook.com fb.com|com.facebook.katana
+instagram|instagram.com|com.instagram.android
+whatsapp|whatsapp.com web.whatsapp.com|com.whatsapp
+messenger|messenger.com|com.facebook.orca
+meta|meta.com|
+telegram|telegram.org web.telegram.org|org.telegram.messenger
+signal|signal.org|org.thoughtcrime.securesms
+discord|discord.com discord.gg|com.discord
+x|x.com twitter.com|com.twitter.android
+threads|threads.net threads.com|com.instagram.barcelona
+tiktok|tiktok.com|com.zhiliaoapp.musically
+reddit|reddit.com|com.reddit.frontpage
+pinterest|pinterest.com br.pinterest.com|com.pinterest
+snapchat|snapchat.com|com.snapchat.android
+tumblr|tumblr.com|
+mastodon|mastodon.social|org.joinmastodon.android
+bluesky|bsky.app|xyz.blueskyweb.app
+steam|steampowered.com steamcommunity.com|com.valvesoftware.android.steam.community
+epicgames|epicgames.com|
+playstation|playstation.com|com.scee.psxandroid
+riotgames|riotgames.com|
+battledotnet|battle.net blizzard.com|
+ea|ea.com|
+ubisoft|ubisoft.com|
+roblox|roblox.com|com.roblox.client
+gogdotcom|gog.com|
+dropbox|dropbox.com|com.dropbox.android
+box|box.com|
+mega|mega.nz mega.io|mega.privacy.android.app
+proton|proton.me account.proton.me|
+protonmail|mail.proton.me protonmail.com|ch.protonmail.android
+protondrive|drive.proton.me|
+protonvpn|protonvpn.com|ch.protonvpn.android
+zoho|zoho.com|
+notion|notion.so notion.com|notion.id
+trello|trello.com|
+atlassian|atlassian.com id.atlassian.com atlassian.net|
+asana|asana.com|
+figma|figma.com|
+miro|miro.com|
+evernote|evernote.com|
+todoist|todoist.com|
+obsidian|obsidian.md|
+docker|docker.com hub.docker.com|
+npm|npmjs.com|
+pypi|pypi.org|
+nuget|nuget.org|
+cloudflare|cloudflare.com dash.cloudflare.com|
+digitalocean|digitalocean.com|
+vercel|vercel.com|
+netlify|netlify.com|
+hetzner|hetzner.com|
+ovh|ovh.com ovhcloud.com|
+vultr|vultr.com|
+godaddy|godaddy.com|
+namecheap|namecheap.com|
+hostinger|hostinger.com hostinger.com.br|
+anthropic|anthropic.com console.anthropic.com|
+claude|claude.ai|com.anthropic.claude
+perplexity|perplexity.ai|
+shopee|shopee.com.br|com.shopee.br
+aliexpress|aliexpress.com|com.alibaba.aliexpresshd
+ebay|ebay.com|
+etsy|etsy.com|
+wordpress|wordpress.com|
+medium|medium.com|
+substack|substack.com|
+patreon|patreon.com|
+kofi|ko-fi.com|
+zoom|zoom.us|us.zoom.videomeetings
+bitwarden|bitwarden.com vault.bitwarden.com|
+1password|1password.com|
+lastpass|lastpass.com|
+keepassxc|keepassxc.org|
+samsung|samsung.com account.samsung.com|
+xiaomi|mi.com xiaomi.com|
+huawei|huawei.com|
+motorola|motorola.com|
+nvidia|nvidia.com|
+amd|amd.com|
+intel|intel.com|
+duolingo|duolingo.com|com.duolingo
+coursera|coursera.org|
+udemy|udemy.com|

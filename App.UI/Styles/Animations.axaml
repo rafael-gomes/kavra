@@ -1,0 +1,32 @@
+<!--
+  Animações (etapa 5 do redesenho). Ficam num arquivo à parte porque o app inclui ou tira este arquivo inteiro
+  (Kavra.Controls.Motion): a opção "Animações" das configurações e o "Remover animações" do Android desligam tudo.
+  Durações curtas (120–200 ms) e só opacidade/deslocamento/escala: nada que atrase o uso.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- As entradas de tela (push, tabPage, dialog, snackbar) rodam por código em Controls/Motion.cs:
+         Style.Animations com [IsVisible=True] não dispara no Avalonia 12. -->
+
+    <!-- Toque: botões grandes encolhem um pouco ao pressionar -->
+    <Style Selector="Button.quick, Button.fab, Button.primary, Button.tonal">
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.quick:pressed, Button.fab:pressed, Button.primary:pressed, Button.tonal:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.96)" />
+    </Style>
+
+    <!-- Aba escolhida: a pílula muda de cor suavemente -->
+    <Style Selector="Button.tab Border.pill">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.15" />
+            </Transitions>
+        </Setter>
+    </Style>
+</Styles>

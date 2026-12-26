@@ -1,0 +1,68 @@
+name: Publicar versão
+
+# Ao criar uma tag "vX.Y.Z", gera os instaladores (tar.gz, .deb, .rpm, Arch e Windows) e os anexa a uma Release.
+# A Release nasce como RASCUNHO: anexe o APK (gerado localmente com packaging/apk-release.sh, porque a chave de assinatura do
+# Android não sai do computador do mantenedor), confira os arquivos e só então publique (docs/instaladores.md).
+# Para embutir o App key do Dropbox nos pacotes oficiais, cadastre o segredo
+# DROPBOX_APP_KEY no repositório (o App key não é secreto, mas fica fora do código).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  empacotar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Conferir que a tag bate com packaging/VERSAO
+        run: |
+          versao=$(tr -d ' \n\r' < packaging/VERSAO)
+          if [ "v$versao" != "${GITHUB_REF_NAME}" ]; then
+            echo "A tag ${GITHUB_REF_NAME} não bate com packaging/VERSAO (v$versao)." >&2
+            exit 1
+          fi
+      - name: Instalar ferramentas de empacotamento
+        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin
+      - name: Testar
+        run: dotnet test Kavra.Desktop.slnf -c Release
+      - name: Gerar os pacotes
+        env:
+          KAVRA_DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+        run: ./packaging/empacotar.sh
+      - name: Criar a Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: pacotes/*
+          generate_release_notes: true
+          draft: true
+          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
+
+  # O macOS só empacota em um Mac (codesign/hdiutil). Sem certificado Apple Developer a assinatura é ad-hoc: o app roda,
+  # mas o Gatekeeper pede clique direito > Abrir. Para assinar e notarizar, importe o certificado no keychain do
+  # runner e passe KAVRA_MAC_IDENTITY e KAVRA_MAC_NOTARY_PROFILE (ver docs/macos.md).
+  # Desligado até alguém validar em um Mac real: para ligar, crie a variável de repositório PUBLICAR_MACOS=true.
+  macos:
+    if: vars.PUBLICAR_MACOS == 'true'
+    needs: empacotar
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Gerar os pacotes do macOS
+        env:
+          KAVRA_DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+        run: ./packaging/empacotar.sh macos
+      - name: Anexar à Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: pacotes/Kavra-*-macos-*
+          draft: true
+          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}

@@ -1,0 +1,27 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Kavra"
+             x:Class="Kavra.App"
+             RequestedThemeVariant="Default">
+             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+
+    <Application.DataTemplates>
+        <local:ViewLocator />
+    </Application.DataTemplates>
+
+    <!-- Fonte da interface (KavraFonts.cs): o tema Fluent usa este recurso em todos os controles. -->
+    <Application.Resources>
+        <FontFamily x:Key="ContentControlThemeFontFamily">fonts:Kavra#Atkinson Hyperlegible Next, $Default</FontFamily>
+    </Application.Resources>
+
+    <Application.Styles>
+        <!-- Acento da marca (docs/identidade): índigo no claro, âmbar no escuro (contraste 9,3:1 com o texto Índigo Noite). -->
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Light" Accent="#34308A" RegionColor="#F6F5FA" />
+                <ColorPaletteResources x:Key="Dark" Accent="#F5B83D" RegionColor="#121127" />
+            </FluentTheme.Palettes>
+        </FluentTheme>
+        <StyleInclude Source="avares://Kavra.UI/Styles/AppStyles.axaml" />
+    </Application.Styles>
+</Application>

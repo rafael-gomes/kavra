@@ -1,0 +1,9 @@
+<Project>
+  <!-- Release: tira dos binários o caminho da pasta de quem compila (/home/fulano/...), que iria junto nos pacotes.
+       O PathMap cobre o compilador; sem símbolos, o linker do Android também não grava o caminho do .pdb. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+  </PropertyGroup>
+</Project>

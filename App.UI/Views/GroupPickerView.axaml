@@ -1,0 +1,95 @@
+<!-- Seletor de grupo com busca: mover grupo/entrada e escolher o grupo no formulário. Copiar/mover entrada com
+     vários bancos abertos começa pela escolha do banco (IsPickingVault) e a seta volta a ela. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Kavra.ViewModels"
+             xmlns:c="using:Kavra.Controls"
+             xmlns:local="using:Kavra"
+             x:Class="Kavra.Views.GroupPickerView"
+             x:DataType="vm:MainViewModel">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="4,8,16,4">
+            <Panel VerticalAlignment="Top">
+                <Button Classes="icon" Command="{Binding CloseGroupPickerCommand}" ToolTip.Tip="Cancelar (Esc)"
+                        IsVisible="{Binding !CanGoBackToPickerVaults}" AutomationProperties.Name="Cancelar escolha do grupo">
+                    <PathIcon Data="{StaticResource IconClose}" />
+                </Button>
+                <Button Classes="icon" Command="{Binding BackToPickerVaultsCommand}" ToolTip.Tip="Escolher outro banco (Esc)"
+                        IsVisible="{Binding CanGoBackToPickerVaults}" AutomationProperties.Name="Voltar à escolha do banco">
+                    <PathIcon Data="{StaticResource IconArrowBack}" />
+                </Button>
+            </Panel>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0">
+                <TextBlock Classes="title" Text="{Binding GroupPickerTitle}" TextWrapping="Wrap" />
+                <TextBlock Classes="muted" FontSize="13" Text="{Binding GroupPickerSubtitle}" TextWrapping="Wrap"
+                           IsVisible="{Binding HasGroupPickerSubtitle}" />
+            </StackPanel>
+        </Grid>
+
+        <TextBox DockPanel.Dock="Top" x:Name="PickerSearch" IsVisible="{Binding !IsPickingVault}" Margin="16,4,16,8" MinHeight="48" CornerRadius="24"
+                 VerticalContentAlignment="Center" Padding="8,0,12,0" Text="{Binding GroupPickerQuery}"
+                 TextInputOptions.ShowSuggestions="False" TextInputOptions.ContentType="Search"
+                 PlaceholderText="Buscar grupo" AutomationProperties.Name="Buscar grupo">
+            <TextBox.InnerLeftContent>
+                <PathIcon Data="{StaticResource IconSearch}" Width="20" Height="20" Margin="14,0,4,0"
+                          Foreground="{DynamicResource MkMutedText}" />
+            </TextBox.InnerLeftContent>
+        </TextBox>
+
+        <Panel>
+            <!-- 1º passo: bancos abertos (o atual primeiro) -->
+            <ScrollViewer IsVisible="{Binding IsPickingVault}" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding PickerVaults}" Margin="16,4,16,16">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PickerVault">
+                            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    Padding="16,12" MinHeight="64" Margin="0,0,0,8" CornerRadius="16"
+                                    Background="{DynamicResource MkCardBg}"
+                                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PickVaultCommand}"
+                                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <PathIcon Data="{StaticResource IconShieldLock}" Width="22" Height="22"
+                                              Foreground="{DynamicResource SystemAccentColor}" />
+                                    <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Classes="muted" FontSize="13" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <PathIcon Grid.Column="2" Data="{StaticResource IconArrowBack}" Width="18" Height="18"
+                                              RenderTransform="rotate(180deg)" Foreground="{DynamicResource MkMutedText}" />
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <ListBox Classes="rows" ItemsSource="{Binding GroupPickerItems}" IsVisible="{Binding !IsPickingVault}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PickerItem">
+                        <Button Background="Transparent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Padding="0" MinHeight="52" CornerRadius="12"
+                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PickGroupCommand}"
+                                CommandParameter="{Binding}" AutomationProperties.Name="Escolher grupo">
+                            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+                                <Border Width="{Binding Indent}" />
+                                <c:ItemIcon Grid.Column="1" Group="{Binding Group}" VaultId="{Binding VaultId}" Size="28" Margin="4,0,10,0" />
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                               FontWeight="{Binding IsCurrent, Converter={x:Static local:RootWeightConverter.Instance}}" />
+                                    <TextBlock Classes="muted" FontSize="12" TextTrimming="PathSegmentEllipsis"
+                                               Text="{Binding Path}" IsVisible="{Binding ShowPath}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="3" Classes="muted" FontSize="13" VerticalAlignment="Center"
+                                           Margin="8,0" Text="{Binding EntryCount}" />
+                                <PathIcon Grid.Column="4" Data="{StaticResource IconCheck}" Width="18" Height="18" Margin="0,0,12,0"
+                                          IsVisible="{Binding IsCurrent}" />
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock IsVisible="{Binding ShowGroupPickerEmpty}" Classes="muted" Text="Nenhum grupo encontrado."
+                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" />
+        </Panel>
+    </DockPanel>
+</UserControl>

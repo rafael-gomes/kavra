@@ -1,0 +1,274 @@
+<!-- Desbloquear/abrir banco. Página inteira no celular, diálogo no desktop. Botão principal fixo embaixo. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Kavra.ViewModels"
+             xmlns:k="using:Kavra"
+             xmlns:storage="using:Vault.Storage"
+             x:Class="Kavra.Views.UnlockView"
+             x:DataType="vm:MainViewModel">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="4,8,16,4">
+            <Button Classes="icon" Command="{Binding CancelOpenCommand}" ToolTip.Tip="Cancelar (Esc)"
+                    AutomationProperties.Name="Cancelar">
+                <PathIcon Data="{StaticResource IconClose}" />
+            </Button>
+            <TextBlock Grid.Column="1" Classes="title" Text="{Binding OpenFormTitle}" VerticalAlignment="Center" Margin="12,0" />
+        </Grid>
+
+        <!-- Rodapé fixo: erro + ação principal, sempre visíveis (inclusive com teclado aberto) -->
+        <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="16,8,16,16">
+            <TextBlock Text="{Binding OpenError}" Foreground="{DynamicResource MkError}" TextWrapping="Wrap"
+                       IsVisible="{Binding OpenError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+            <Button Classes="primary accent" HorizontalAlignment="Stretch" IsDefault="True"
+                    IsVisible="{Binding !IsCreatingVault}" Command="{Binding OpenVaultCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{StaticResource IconLock}" Width="18" Height="18" />
+                    <TextBlock Text="Desbloquear" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Classes="primary accent" HorizontalAlignment="Stretch" IsDefault="True"
+                    IsVisible="{Binding IsCreatingVault}" Command="{Binding CreateVaultCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{StaticResource IconAdd}" Width="18" Height="18" />
+                    <TextBlock Text="Criar banco" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="12" Margin="16,8,16,8">
+                <!-- Criar: o nome vem primeiro (vira o nome do arquivo no Dropbox) -->
+                <StackPanel Spacing="6" IsVisible="{Binding IsCreatingVault}">
+                    <TextBlock Classes="fieldLabel" Text="Nome do banco" />
+                    <TextBox Text="{Binding OpenDisplayName}" MinHeight="48" VerticalContentAlignment="Center"
+                             TextInputOptions.ShowSuggestions="False" PlaceholderText="Ex.: Pessoal" />
+                </StackPanel>
+
+                <!-- Origem: controle segmentado -->
+                <Grid ColumnDefinitions="*,*">
+                    <RadioButton Grid.Column="0" GroupName="Origem" Theme="{StaticResource SegmentRadio}"
+                                 CornerRadius="22,0,0,22" IsChecked="{Binding IsLocalSource}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{StaticResource IconFolder}" Width="18" Height="18" />
+                            <TextBlock Text="Arquivo" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Grid.Column="1" GroupName="Origem" Theme="{StaticResource SegmentRadio}"
+                                 CornerRadius="0,22,22,0" Margin="-1,0,0,0" IsChecked="{Binding IsDropboxSource}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{StaticResource IconCloud}" Width="18" Height="18" />
+                            <TextBlock Text="Dropbox" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                </Grid>
+
+                <!-- Arquivo local -->
+                <StackPanel Spacing="6" IsVisible="{Binding ShowOpenLocalFields}">
+                    <TextBlock Classes="fieldLabel" Text="Arquivo .kdbx" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBox Text="{Binding OpenPath}" MinHeight="48" VerticalContentAlignment="Center"
+                                 TextInputOptions.ShowSuggestions="False" TextInputOptions.AutoCapitalization="False"
+                                 PlaceholderText="/caminho/para/banco.kdbx" />
+                        <Button Grid.Column="1" Classes="icon" Margin="4,0,0,0" ToolTip.Tip="Procurar arquivo"
+                                AutomationProperties.Name="Procurar arquivo" Command="{Binding BrowseVaultFileCommand}">
+                            <PathIcon Data="{StaticResource IconFolder}" />
+                        </Button>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Criar em arquivo: "salvar como" do sistema -->
+                <StackPanel Spacing="6" IsVisible="{Binding ShowCreateLocalFields}">
+                    <TextBlock Classes="fieldLabel" Text="Salvar em" />
+                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="56"
+                            Padding="12,8" CornerRadius="12" Command="{Binding ChooseCreateTargetCommand}"
+                            AutomationProperties.Name="Escolher onde salvar o banco">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <PathIcon Data="{StaticResource IconFolder}" Width="20" Height="20" />
+                            <TextBlock Grid.Column="1" Margin="12,0" VerticalAlignment="Center"
+                                       Text="{Binding CreateTargetDisplay}" TextTrimming="PathSegmentEllipsis" />
+                            <TextBlock Grid.Column="2" Text="Escolher" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                </StackPanel>
+
+                <!-- Dropbox -->
+                <StackPanel Spacing="8" IsVisible="{Binding IsDropboxSource}">
+                    <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding DropboxUnavailableHint}"
+                               IsVisible="{Binding !DropboxAvailable}" />
+
+                    <StackPanel Spacing="8" IsVisible="{Binding ShowDropboxConnect}">
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="A autorização é feita no navegador; sua senha do Dropbox nunca passa pelo app." />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="tonal accent" Content="Conectar Dropbox"
+                                    Command="{Binding ConnectDropboxCommand}" />
+                            <Button Classes="tonal" Content="Cancelar" IsVisible="{Binding IsConnectingDropbox}"
+                                    Command="{Binding CancelConnectDropboxCommand}" />
+                        </StackPanel>
+                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding SecretsWarning}"
+                                   IsVisible="{Binding SecretsWarning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+
+                    <!-- Fluxo "colar código" -->
+                    <Border Classes="card" Padding="16" IsVisible="{Binding ShowDropboxCodeEntry}">
+                        <StackPanel Spacing="8">
+                            <TextBlock FontWeight="SemiBold" Text="Quase lá" />
+                            <TextBlock TextWrapping="Wrap"
+                                       Text="No navegador, toque em Permitir e depois em copiar o código. Ao voltar para cá, o app usa o código automaticamente." />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBox Text="{Binding DropboxCodeInput}" MinHeight="48" VerticalContentAlignment="Center"
+                                         TextInputOptions.IsSensitive="True" TextInputOptions.ShowSuggestions="False"
+                                         TextInputOptions.AutoCapitalization="False"
+                                         PlaceholderText="Código do Dropbox" />
+                                <Button Grid.Column="1" Classes="icon" Margin="4,0,0,0" ToolTip.Tip="Colar"
+                                        AutomationProperties.Name="Colar código" Command="{Binding PasteDropboxCodeCommand}">
+                                    <PathIcon Data="{StaticResource IconContentPaste}" />
+                                </Button>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Classes="tonal accent" Content="Concluir" Command="{Binding SubmitDropboxCodeCommand}" />
+                                <Button Classes="tonal" Content="Gerar outro código" Command="{Binding ConnectDropboxCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Conectado: arquivo escolhido + abrir o navegador de pastas -->
+                    <StackPanel Spacing="6" IsVisible="{Binding ShowDropboxCreateFolder}">
+                        <TextBlock Classes="fieldLabel" Text="Pasta no Dropbox" />
+                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="56"
+                                Padding="12,8" CornerRadius="12" Command="{Binding ChooseCreateDropboxFolderCommand}"
+                                AutomationProperties.Name="Escolher pasta no Dropbox">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <PathIcon Data="{StaticResource IconFolder}" Width="20" Height="20" />
+                                <TextBlock Grid.Column="1" Margin="12,0" VerticalAlignment="Center"
+                                           Text="{Binding CreateDropboxFolderDisplay}" TextTrimming="PathSegmentEllipsis" />
+                                <TextBlock Grid.Column="2" Text="Escolher" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </Grid>
+                        </Button>
+                        <Button Classes="tonal" HorizontalAlignment="Left" Background="Transparent"
+                                Content="Desconectar o Dropbox deste dispositivo"
+                                Command="{Binding DisconnectDropboxCommand}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="6" IsVisible="{Binding ShowDropboxOpenFiles}">
+                        <TextBlock Classes="fieldLabel" Text="Arquivo no Dropbox" />
+                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="56"
+                                Padding="12,8" CornerRadius="12" Command="{Binding OpenDropboxBrowserCommand}"
+                                AutomationProperties.Name="Escolher banco no Dropbox">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <PathIcon Data="{StaticResource IconKey}" Width="20" Height="20" />
+                                <TextBlock Grid.Column="1" Margin="12,0" VerticalAlignment="Center"
+                                           Text="{Binding SelectedDropboxPathDisplay}" TextTrimming="PathSegmentEllipsis" />
+                                <TextBlock Grid.Column="2" Text="Escolher" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </Grid>
+                        </Button>
+                        <Button Classes="tonal" HorizontalAlignment="Left" Background="Transparent"
+                                Content="Desconectar o Dropbox deste dispositivo"
+                                Command="{Binding DisconnectDropboxCommand}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Biometria cadastrada para este banco: um toque abre -->
+                <Button Classes="tonal accent" HorizontalAlignment="Stretch" MinHeight="52"
+                        IsVisible="{Binding CurrentTargetHasBiometrics}" Command="{Binding UnlockWithBiometricsCommand}"
+                        AutomationProperties.Name="Desbloquear com biometria">
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+                        <PathIcon Data="{StaticResource IconFingerprint}" Width="22" Height="22" />
+                        <PathIcon Data="{StaticResource IconFace}" Width="22" Height="22" />
+                        <TextBlock Text="Desbloquear com biometria" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Senha mestra com mostrar/ocultar -->
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IsCreatingVault}"
+                               Text="Não há como recuperar a senha mestra: se você esquecer, o banco não abre mais. Anote-a num lugar seguro." />
+                    <TextBlock Classes="fieldLabel" Text="Senha mestra" />
+                    <!-- Modo senha: o teclado não sugere, não aprende e não mostra a área de transferência -->
+                    <TextBox x:Name="PasswordBox" FontFamily="{StaticResource MkSecretFont}" PasswordChar="{Binding IsOpenPasswordRevealed, Converter={x:Static k:PasswordMask.FromRevealed}}" MinHeight="48" VerticalContentAlignment="Center"
+                             TextInputOptions.ContentType="Password" TextInputOptions.IsSensitive="True"
+                             TextInputOptions.ShowSuggestions="False"
+                             Text="{Binding OpenPassword}">
+                        <TextBox.InnerRightContent>
+                            <ToggleButton Classes="icon" IsChecked="{Binding IsOpenPasswordRevealed}"
+                                          Background="Transparent" BorderThickness="0" Width="44" Height="44"
+                                          ToolTip.Tip="Mostrar/ocultar senha" AutomationProperties.Name="Mostrar senha">
+                                <PathIcon Data="{StaticResource IconVisibility}" Width="20" Height="20" />
+                            </ToggleButton>
+                        </TextBox.InnerRightContent>
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding SubmitOpenFormCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                </StackPanel>
+
+                <StackPanel Spacing="6" IsVisible="{Binding IsCreatingVault}">
+                    <TextBlock Classes="fieldLabel" Text="Confirmar senha mestra" />
+                    <TextBox FontFamily="{StaticResource MkSecretFont}" PasswordChar="{Binding IsOpenPasswordRevealed, Converter={x:Static k:PasswordMask.FromRevealed}}" MinHeight="48" VerticalContentAlignment="Center"
+                             TextInputOptions.ContentType="Password" TextInputOptions.IsSensitive="True"
+                             TextInputOptions.ShowSuggestions="False"
+                             Text="{Binding CreatePasswordConfirm}">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding SubmitOpenFormCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                </StackPanel>
+
+                <!-- Keyfile: caminho local (digitado/arquivo do sistema) ou do Dropbox -->
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="fieldLabel" Text="Keyfile (opcional)" />
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBox Text="{Binding OpenKeyFile}" MinHeight="48" VerticalContentAlignment="Center"
+                                 IsVisible="{Binding KeyFileIsTyped}" PlaceholderText="Nenhum"
+                                 TextInputOptions.ShowSuggestions="False" TextInputOptions.AutoCapitalization="False" />
+                        <Border Classes="card" MinHeight="48" Padding="12,0,4,0" IsVisible="{Binding KeyFileIsRemote}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <PathIcon Data="{StaticResource IconDescription}" Width="18" Height="18" />
+                                <TextBlock Grid.Column="1" Margin="10,0" VerticalAlignment="Center"
+                                           Text="{Binding OpenKeyFile}" TextTrimming="PathSegmentEllipsis" />
+                                <Button Grid.Column="2" Classes="icon" Width="40" Height="40" Padding="10"
+                                        ToolTip.Tip="Remover keyfile" AutomationProperties.Name="Remover keyfile"
+                                        Command="{Binding ClearKeyFileCommand}">
+                                    <PathIcon Data="{StaticResource IconClose}" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <Button Grid.Column="1" Classes="icon" Margin="4,0,0,0" ToolTip.Tip="Escolher arquivo"
+                                AutomationProperties.Name="Escolher keyfile" Command="{Binding BrowseKeyFileCommand}">
+                            <PathIcon Data="{StaticResource IconFolder}" />
+                        </Button>
+                        <Button Grid.Column="2" Classes="icon" ToolTip.Tip="Escolher no Dropbox"
+                                AutomationProperties.Name="Escolher keyfile no Dropbox"
+                                IsVisible="{Binding DropboxAvailable}" Command="{Binding BrowseKeyFileInDropboxCommand}">
+                            <PathIcon Data="{StaticResource IconCloud}" />
+                        </Button>
+                    </Grid>
+                    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding ShowDropboxKeyFileHint}"
+                               Text="Para escolher o keyfile no Dropbox, conecte o Dropbox na aba Dropbox acima." />
+                </StackPanel>
+
+                <!-- Cadastrar biometria ao abrir com a senha -->
+                <Border Classes="card" Padding="12,8" IsVisible="{Binding ShowRememberBiometrics}">
+                    <StackPanel Spacing="4">
+                        <CheckBox IsChecked="{Binding RememberWithBiometrics}">
+                            <TextBlock TextWrapping="Wrap" Text="Lembrar com biometria (digital ou rosto)" />
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding BiometricsStrongOnly}" IsVisible="{Binding RememberWithBiometrics}"
+                                  Margin="28,0,0,0">
+                            <TextBlock TextWrapping="Wrap" FontSize="13"
+                                       Text="Só digital (mais seguro: invalida se uma nova digital for cadastrada)" />
+                        </CheckBox>
+                    </StackPanel>
+                </Border>
+                <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding QuickUnlockNeedsSetup}"
+                           Text="Para desbloquear com digital ou rosto, cadastre-os nas configurações do Android." />
+
+                <StackPanel Spacing="6" IsVisible="{Binding !IsCreatingVault}">
+                    <TextBlock Classes="fieldLabel" Text="Nome de exibição (opcional)" />
+                    <TextBox Text="{Binding OpenDisplayName}" MinHeight="48" VerticalContentAlignment="Center" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,16 @@
+{
+  "solution": {
+    "path": "Kavra.slnx",
+    "projects": [
+      "Vault.Core/Vault.Core.csproj",
+      "Vault.Storage/Vault.Storage.csproj",
+      "App.UI/App.UI.csproj",
+      "App.Desktop/App.Desktop.csproj",
+      "tests/Vault.Core.Tests/Vault.Core.Tests.csproj",
+      "tests/App.UI.Tests/App.UI.Tests.csproj",
+      "tools/Vault.Sandbox/Vault.Sandbox.csproj",
+      "tools/Vault.Compare/Vault.Compare.csproj",
+      "tools/Vault.Inspect/Vault.Inspect.csproj"
+    ]
+  }
+}

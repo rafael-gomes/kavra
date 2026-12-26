@@ -1,0 +1,264 @@
+<!-- Configurações. Página inteira no celular, diálogo no desktop. Cada mudança vale na hora. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Kavra.ViewModels"
+             xmlns:core="using:Vault.Core"
+             x:Class="Kavra.Views.SettingsView"
+             x:DataType="vm:MainViewModel">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="4,8,16,4">
+            <Button Classes="icon" Command="{Binding CloseSettingsCommand}" ToolTip.Tip="Fechar (Esc)" IsVisible="{Binding !HasVaults}"
+                    AutomationProperties.Name="Fechar configurações">
+                <PathIcon Data="{StaticResource IconClose}" />
+            </Button>
+            <TextBlock Grid.Column="1" Classes="title" Text="Configurações" VerticalAlignment="Center" Margin="12,0" />
+        </Grid>
+
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="8" Margin="16,8,16,24">
+
+                <!-- Segurança -->
+                <TextBlock Classes="section" Text="SEGURANÇA" Margin="0,8,0,0" />
+                <Border Classes="card" Padding="16,12">
+                    <StackPanel Spacing="14">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="fieldLabel" Text="Bloquear os bancos depois de" />
+                            <ComboBox ItemsSource="{Binding AutoLockChoices}" SelectedItem="{Binding SelectedAutoLock}"
+                                      HorizontalAlignment="Stretch" MinHeight="48"
+                                      AutomationProperties.Name="Tempo para bloquear automaticamente">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:Choice">
+                                        <TextBlock Text="{Binding Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                       Text="Conta o tempo com o app em segundo plano. Ao voltar depois disso, os bancos estão fechados e pedem a senha ou a biometria." />
+                        </StackPanel>
+                        <StackPanel Spacing="6" IsVisible="{Binding AutoTypeAvailable}">
+                            <TextBlock Classes="fieldLabel" Text="Auto-type: começar a digitar depois de" />
+                            <ComboBox ItemsSource="{Binding AutoTypeDelayChoices}" SelectedItem="{Binding SelectedAutoTypeDelay}"
+                                      HorizontalAlignment="Stretch" MinHeight="48"
+                                      AutomationProperties.Name="Tempo antes de digitar no auto-type">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:Choice">
+                                        <TextBlock Text="{Binding Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                       Text="Tempo para você clicar na janela e no campo de destino depois de tocar em “Digitar”." />
+                            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding AutoTypeHotkeyInfo}"
+                                       IsVisible="{Binding AutoTypeHotkeyInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="fieldLabel" Text="Limpar a área de transferência depois de" />
+                            <ComboBox ItemsSource="{Binding ClipboardChoices}" SelectedItem="{Binding SelectedClipboardClear}"
+                                      HorizontalAlignment="Stretch" MinHeight="48"
+                                      AutomationProperties.Name="Tempo para limpar a área de transferência">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:Choice">
+                                        <TextBlock Text="{Binding Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                       Text="Vale para senhas, usuários e códigos copiados. Só apaga se o conteúdo ainda for o que o app copiou." />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Segurança de cada banco -->
+                <TextBlock Classes="section" Text="SENHA E CRIPTOGRAFIA DOS BANCOS" Margin="0,8,0,0" IsVisible="{Binding HasVaults}" />
+                <Border Classes="card" Padding="8,4" IsVisible="{Binding HasVaults}">
+                    <ItemsControl ItemsSource="{Binding Vaults}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="core:OpenVault">
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent"
+                                        MinHeight="56" Padding="8,4" CornerRadius="12"
+                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenVaultSecurityCommand}"
+                                        CommandParameter="{Binding}" AutomationProperties.Name="Senha e criptografia do banco">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="muted" FontSize="12" Text="Trocar senha, keyfile e ajustar o Argon2" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="Abrir" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <!-- Saúde dos bancos -->
+                <TextBlock Classes="section" Text="SAÚDE DOS BANCOS" Margin="0,8,0,0" IsVisible="{Binding HasVaults}" />
+                <Border Classes="card" Padding="8,4" IsVisible="{Binding HasVaults}">
+                    <StackPanel>
+                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent"
+                                MinHeight="56" Padding="8,4" CornerRadius="12" IsVisible="{Binding HasSeveralVaults}"
+                                Command="{Binding OpenHealthCommand}" AutomationProperties.Name="Saúde de todos os bancos">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Todos os bancos" FontWeight="SemiBold" />
+                                    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="Senhas fracas, repetidas, vazias e vencidas" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="Abrir" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </Grid>
+                        </Button>
+                        <ItemsControl ItemsSource="{Binding Vaults}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="core:OpenVault">
+                                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent"
+                                            MinHeight="56" Padding="8,4" CornerRadius="12"
+                                            Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenHealthCommand}"
+                                            CommandParameter="{Binding}" AutomationProperties.Name="Saúde do banco">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="Senhas fracas, repetidas e vazadas" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="Abrir" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Importar contas de verificação -->
+                <TextBlock Classes="section" Text="CONTAS DE VERIFICAÇÃO (2FA)" Margin="0,8,0,0" IsVisible="{Binding HasVaults}" />
+                <Border Classes="card" Padding="8,4" IsVisible="{Binding HasVaults}">
+                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent"
+                            MinHeight="56" Padding="8,4" CornerRadius="12"
+                            Command="{Binding OpenImportCommand}" AutomationProperties.Name="Importar contas de verificação">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Importar contas de verificação" FontWeight="SemiBold" />
+                                <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="Google Authenticator, otpauth://, Authy" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="Abrir" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                </Border>
+
+                <!-- Aparência -->
+                <TextBlock Classes="section" Text="APARÊNCIA" Margin="0,8,0,0" />
+                <Border Classes="card" Padding="16,12">
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="fieldLabel" Text="Tema" />
+                        <ComboBox ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding SelectedTheme}"
+                                  HorizontalAlignment="Stretch" MinHeight="48" AutomationProperties.Name="Tema do aplicativo">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:Choice">
+                                    <TextBlock Text="{Binding Label}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Classes="fieldLabel" Text="Ícones das entradas" Margin="0,8,0,0" />
+                        <ComboBox ItemsSource="{Binding IconModeChoices}" SelectedItem="{Binding SelectedIconMode}"
+                                  HorizontalAlignment="Stretch" MinHeight="48" AutomationProperties.Name="Ícones das entradas">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:Choice">
+                                    <TextBlock Text="{Binding Label}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                   Text="Os logos vêm de uma coleção livre embutida no app (Simple Icons): nada é baixado e nenhum site fica sabendo. Entradas com ícone escolhido mostram o ícone escolhido." />
+                        <CheckBox IsChecked="{Binding AnimationsEnabled}" MinHeight="40" Margin="0,6,0,0"
+                                  AutomationProperties.Name="Animações">
+                            <TextBlock TextWrapping="Wrap" Text="Animações (transições de tela e confirmação ao copiar)" />
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding ColorizePasswords}" MinHeight="40" Margin="0,6,0,0"
+                                  AutomationProperties.Name="Colorir números e símbolos nas senhas">
+                            <TextBlock TextWrapping="Wrap" Text="Colorir números e símbolos nas senhas" />
+                        </CheckBox>
+                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                   Text="Ao mostrar uma senha, os números aparecem em azul e os símbolos em laranja, para não confundir 0 com O ou 1 com l." />
+                    </StackPanel>
+                </Border>
+
+                <!-- Offline -->
+                <TextBlock Classes="section" Text="NAVEGADOR" Margin="0,8,0,0" IsVisible="{Binding BrowserIntegrationAvailable}" />
+                <Border Classes="card" Padding="16,12" IsVisible="{Binding BrowserIntegrationAvailable}">
+                    <StackPanel Spacing="8">
+                        <CheckBox IsChecked="{Binding BrowserIntegrationEnabled}" MinHeight="40">
+                            <TextBlock TextWrapping="Wrap" Text="Permitir que a extensão do navegador peça contas ao Kavra" />
+                        </CheckBox>
+                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                   Text="Com o Kavra aberto e um banco desbloqueado, a extensão preenche usuário e senha só quando você pede, e só para o site da entrada. Cada extensão precisa ser aprovada aqui na primeira vez. Nada fica aberto na rede: a conversa é por um canal local, só deste usuário." />
+                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasBrowserExtensionFolder}"
+                                   Text="Extensão: no Chrome (chrome://extensions › modo desenvolvedor › Carregar sem compactação) ou no Firefox (about:debugging › Carregar extensão temporária), escolha esta pasta:" />
+                        <SelectableTextBlock Text="{Binding BrowserExtensionFolder}" TextWrapping="Wrap" FontSize="12"
+                                             IsVisible="{Binding HasBrowserExtensionFolder}" />
+                        <TextBlock Text="{Binding BrowserIntegrationInfo}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                   IsVisible="{Binding BrowserIntegrationInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="fieldLabel" Text="Extensões pareadas" IsVisible="{Binding HasPairedBrowsers}" />
+                        <ItemsControl ItemsSource="{Binding PairedBrowsers}" IsVisible="{Binding HasPairedBrowsers}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PairedBrowser">
+                                    <Grid ColumnDefinitions="*,Auto" MinHeight="48">
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <Button Grid.Column="1" Classes="tonal" Content="Remover" MinHeight="40"
+                                                Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).RemovePairedBrowserCommand}"
+                                                CommandParameter="{Binding}" AutomationProperties.Name="Remover extensão pareada" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <TextBlock Classes="section" Text="USO SEM INTERNET" Margin="0,8,0,0" IsVisible="{Binding OfflineCacheAvailable}" />
+                <Border Classes="card" Padding="16,12" IsVisible="{Binding OfflineCacheAvailable}">
+                    <StackPanel Spacing="8">
+                        <CheckBox IsChecked="{Binding OfflineCacheEnabled}" MinHeight="40">
+                            <TextBlock TextWrapping="Wrap" Text="Guardar uma cópia dos bancos do Dropbox/Drive neste aparelho" />
+                        </CheckBox>
+                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                   Text="A cópia é o próprio arquivo .kdbx (já cifrado; a senha nunca é guardada). Sem conexão o banco abre dela e você pode editar; as alterações são enviadas e mescladas quando a conexão voltar. Se o keyfile também está online, uma cópia dele fica no cofre do sistema (Keystore no Android), não em arquivo comum, e é apagada junto." />
+                        <TextBlock Text="{Binding OfflineCacheInfo}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                        <Button Classes="tonal" Content="Apagar cópias offline" HorizontalAlignment="Left"
+                                Command="{Binding ClearOfflineCacheCommand}" AutomationProperties.Name="Apagar cópias offline"
+                                IsVisible="{Binding !IsConfirmingClearCache}" />
+                        <Border Classes="card" Padding="12" IsVisible="{Binding IsConfirmingClearCache}">
+                            <StackPanel Spacing="8">
+                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MkError}"
+                                           Text="Há alterações que só existem neste aparelho. Apagar agora perde essas alterações nos bancos que não estão abertos. Apagar mesmo assim?" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Classes="tonal accent" Content="Apagar" Command="{Binding ClearOfflineCacheCommand}"
+                                            AutomationProperties.Name="Confirmar apagar cópias" />
+                                    <Button Classes="tonal" Content="Cancelar" Command="{Binding CancelClearOfflineCacheCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Autofill (Android) -->
+                <TextBlock Classes="section" Text="PREENCHIMENTO AUTOMÁTICO" Margin="0,8,0,0"
+                           IsVisible="{Binding InlineSuggestionsAvailable}" />
+                <Border Classes="card" Padding="16,12" IsVisible="{Binding InlineSuggestionsAvailable}">
+                    <StackPanel Spacing="8">
+                        <CheckBox IsChecked="{Binding InlineSuggestionsEnabled}" MinHeight="40">
+                            <TextBlock TextWrapping="Wrap" Text="Sugerir contas na faixa do teclado" />
+                        </CheckBox>
+                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                   Text="Quando o teclado suporta, as contas aparecem acima dele ao tocar num campo de login, além da lista do preenchimento automático." />
+                    </StackPanel>
+                </Border>
+
+                <!-- Sobre -->
+                <TextBlock Classes="section" Text="SOBRE" Margin="0,8,0,0" />
+                <Border Classes="card" Padding="16,12">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding AppVersionText}" FontWeight="SemiBold" />
+                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                   Text="Gerenciador de senhas compatível com KDBX (KeePass). A criptografia vem do KeePassLib." />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

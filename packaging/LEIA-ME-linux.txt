@@ -1,0 +1,27 @@
+Kavra para Linux
+================
+
+Requisitos: Linux de 64 bits (x86_64) com glibc 2.31 ou mais nova (Ubuntu 20.04+, Debian 11+, Fedora, Arch...)
+e fontconfig (quase sempre ja instalado). Nao precisa instalar o .NET.
+
+Instalar:
+  1. Extraia o pacote (clique direito > Extrair aqui, ou: tar xzf Kavra-<versao>-linux-x64.tar.gz).
+  2. De dois cliques em "Instalar-Kavra" (se o gerenciador de arquivos perguntar, escolha Executar).
+     Abre um assistente: marque o que quiser (atalho na area de trabalho, abrir ao entrar na sessao) e clique em Instalar.
+     Sem interface grafica: ./Instalar-Kavra --instalar --silencioso
+
+Fica instalado so para o seu usuario (sem senha de administrador), em ~/.local/opt/kavra, com o comando "kavra" e a
+entrada no menu de aplicativos. Para atualizar, rode o Instalar-Kavra de uma versao mais nova. O assistente tambem
+remove versoes antigas (MeuKeepass, Kofre).
+
+Prefere o gerenciador de pacotes da distro? Use o .deb, o .rpm ou o pacote do Arch (veja o LEIA-ME.txt geral).
+
+Remover: abra o Instalar-Kavra e clique em Remover (ou: kavra --desinstalar --silencioso).
+Seus bancos e configuracoes (~/.config/Kavra) sao mantidos.
+
+Auto-type (digitar na janela em foco): no Wayland o sistema pergunta uma vez se o Kavra pode controlar o teclado;
+aceite. Para guardar o acesso ao Dropbox no cofre do sistema, instale o libsecret (secret-tool).
+Em Configuracoes aparece a versao e o "build" (commit) de onde o pacote foi gerado.
+
+Extensao de navegador: o instalador copia a pasta "extensao-navegador" para ~/.local/opt/kavra/extensao-navegador.
+Em Configuracoes > Navegador o Kavra mostra o caminho e como carregar a extensao no Chrome/Firefox.

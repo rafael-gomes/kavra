@@ -1,0 +1,311 @@
+<!-- Formulário de entrada: criar/editar. Tela inteira no celular, painel de detalhe no desktop. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Kavra.ViewModels"
+             xmlns:c="using:Kavra.Controls"
+             xmlns:k="using:Kavra"
+             xmlns:vault="using:Vault.Core"
+             xmlns:totp="using:Vault.Core.Totp"
+             xmlns:local="using:Kavra"
+             x:Class="Kavra.Views.EntryEditView"
+             x:DataType="vm:MainViewModel">
+    <UserControl.Styles>
+        <!-- Tecla do teclado virtual: "Próximo" nos campos de uma linha (o campo de notas continua com Enter = nova linha) -->
+        <Style Selector="TextBox[AcceptsReturn=False]">
+            <Setter Property="TextInputOptions.ReturnKeyType" Value="Next" />
+        </Style>
+    </UserControl.Styles>
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="4,8,12,0">
+            <Button Classes="icon" Command="{Binding CancelEditCommand}"
+                    ToolTip.Tip="Cancelar" AutomationProperties.Name="Cancelar edição">
+                <PathIcon Data="{StaticResource IconClose}" />
+            </Button>
+            <TextBlock Grid.Column="1" Classes="title" Text="{Binding EditTitleHeader}"
+                       VerticalAlignment="Center" Margin="8,0" />
+            <Button Grid.Column="2" Classes="primary accent" Content="Salvar" Command="{Binding SaveEditCommand}"
+                    AutomationProperties.Name="Salvar entrada" />
+        </Grid>
+
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="6" Margin="16,16,16,120">
+                <TextBlock Text="{Binding EditError}" IsVisible="{Binding EditError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           Foreground="{DynamicResource MkError}" TextWrapping="Wrap" />
+
+                <StackPanel IsVisible="{Binding ShowVaultPicker}" Spacing="6" Margin="0,0,0,8">
+                    <TextBlock Classes="fieldLabel" Text="Banco" />
+                    <ComboBox ItemsSource="{Binding Vaults}" SelectedItem="{Binding EditVault}"
+                              HorizontalAlignment="Stretch" MinHeight="48">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vault:OpenVault">
+                                <TextBlock Text="{Binding DisplayName}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Button Padding="0" Background="Transparent" VerticalAlignment="Bottom" CornerRadius="16"
+                            Command="{Binding OpenEntryIconPickerCommand}" ToolTip.Tip="Trocar ícone"
+                            AutomationProperties.Name="Trocar o ícone da entrada">
+                        <Panel>
+                            <c:ItemIcon Entry="{Binding EditIconPreview}" Size="52" />
+                            <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource SystemAccentColor}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4">
+                                <PathIcon Data="{StaticResource KpIcon54}" Width="13" Height="13" Foreground="{DynamicResource MkBackground}" />
+                            </Border>
+                        </Panel>
+                    </Button>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Classes="fieldLabel" Text="Título" />
+                        <TextBox x:Name="TitleBox" MinHeight="48" VerticalContentAlignment="Center" Text="{Binding EditTitle}"
+                                 TextInputOptions.ShowSuggestions="False" />
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Classes="fieldLabel" Text="Usuário" Margin="0,8,0,0" />
+                <TextBox MinHeight="48" VerticalContentAlignment="Center" Text="{Binding EditUserName}"
+                         TextInputOptions.ShowSuggestions="False" />
+
+                <TextBlock Classes="fieldLabel" Text="Senha" Margin="0,8,0,0" />
+                <TextBox FontFamily="{StaticResource MkSecretFont}" PasswordChar="{Binding IsEditPasswordVisible, Converter={x:Static k:PasswordMask.FromRevealed}}" MinHeight="48" VerticalContentAlignment="Center"
+                         TextInputOptions.ContentType="Password" TextInputOptions.IsSensitive="True"
+                         TextInputOptions.ShowSuggestions="False" Text="{Binding EditPassword}">
+                    <TextBox.InnerRightContent>
+                      <StackPanel Orientation="Horizontal">
+                        <Button Classes="icon" Command="{Binding ToggleGeneratorCommand}"
+                                ToolTip.Tip="Gerar senha" AutomationProperties.Name="Gerador de senhas">
+                            <PathIcon Data="{StaticResource IconRefresh}" />
+                        </Button>
+                        <Button Classes="icon" Command="{Binding ToggleEditPasswordVisibleCommand}"
+                                ToolTip.Tip="Mostrar/ocultar" AutomationProperties.Name="Mostrar ou ocultar senha">
+                            <Panel>
+                                <PathIcon Data="{StaticResource IconVisibility}" IsVisible="{Binding !IsEditPasswordVisible}" />
+                                <PathIcon Data="{StaticResource IconVisibilityOff}" IsVisible="{Binding IsEditPasswordVisible}" />
+                            </Panel>
+                        </Button>
+                      </StackPanel>
+                    </TextBox.InnerRightContent>
+                </TextBox>
+
+                <!-- Gerador de senhas -->
+                <Border Classes="card" Padding="16,12" IsVisible="{Binding IsGeneratorOpen}" Margin="0,4,0,0">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="fieldLabel" Text="Tamanho" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding GenLength, StringFormat={}{0:0}}" FontWeight="SemiBold" />
+                        </Grid>
+                        <Slider Minimum="8" Maximum="64" Value="{Binding GenLength}" IsSnapToTickEnabled="True"
+                                TickFrequency="1" AutomationProperties.Name="Tamanho da senha" />
+                        <CheckBox Content="Minúsculas (a–z)" IsChecked="{Binding GenLower}" MinHeight="40" />
+                        <CheckBox Content="Maiúsculas (A–Z)" IsChecked="{Binding GenUpper}" MinHeight="40" />
+                        <CheckBox Content="Números (0–9)" IsChecked="{Binding GenDigits}" MinHeight="40" />
+                        <CheckBox Content="Símbolos (!@#$…)" IsChecked="{Binding GenSymbols}" MinHeight="40" />
+                        <CheckBox Content="Evitar parecidos (l, 1, O, 0)" IsChecked="{Binding GenExcludeSimilar}" MinHeight="40" />
+                        <Button Classes="tonal accent" Content="Gerar senha" Command="{Binding GeneratePasswordCommand}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                AutomationProperties.Name="Gerar senha" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Classes="fieldLabel" Text="Site" Margin="0,8,0,0" />
+                <TextBox MinHeight="48" VerticalContentAlignment="Center" Text="{Binding EditUrl}"
+                         TextInputOptions.ContentType="Url" TextInputOptions.ShowSuggestions="False" />
+
+                <!-- Grupo -->
+                <TextBlock Classes="fieldLabel" Text="Grupo" Margin="0,8,0,0" />
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="56" Padding="12,8"
+                        CornerRadius="12" Command="{Binding ChooseEditGroupCommand}" AutomationProperties.Name="Escolher o grupo da entrada">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <PathIcon Data="{StaticResource IconFolder}" Width="20" Height="20" />
+                        <TextBlock Grid.Column="1" Margin="12,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Text="{Binding EditGroup.Path}" />
+                        <TextBlock Grid.Column="2" Text="Escolher" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBox MinHeight="48" VerticalContentAlignment="Center" Text="{Binding NewGroupName}"
+                             PlaceholderText="Novo grupo dentro do selecionado" TextInputOptions.ShowSuggestions="False" />
+                    <Button Grid.Column="1" Classes="icon" Margin="4,0,0,0" ToolTip.Tip="Criar grupo"
+                            AutomationProperties.Name="Criar grupo" Command="{Binding CreateGroupCommand}">
+                        <PathIcon Data="{StaticResource IconAdd}" />
+                    </Button>
+                </Grid>
+
+                <!-- Apps e sites extras: o autofill também sugere esta entrada neles -->
+                <TextBlock Classes="fieldLabel" Text="Apps e sites associados" Margin="0,8,0,0" />
+                <ItemsControl ItemsSource="{Binding EditExtraUrls}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Grid ColumnDefinitions="*,Auto" MinHeight="44">
+                                <TextBlock Text="{Binding}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <Button Grid.Column="1" Classes="icon" ToolTip.Tip="Remover" AutomationProperties.Name="Remover associação"
+                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RemoveExtraUrlCommand}"
+                                        CommandParameter="{Binding}">
+                                    <PathIcon Data="{StaticResource IconClose}" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBox MinHeight="48" VerticalContentAlignment="Center" Text="{Binding NewExtraUrl}"
+                             PlaceholderText="com.empresa.app ou https://site"
+                             TextInputOptions.ShowSuggestions="False" TextInputOptions.AutoCapitalization="False">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding AddExtraUrlCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <Button Grid.Column="1" Classes="icon" Margin="4,0,0,0" ToolTip.Tip="Adicionar"
+                            AutomationProperties.Name="Adicionar associação" Command="{Binding AddExtraUrlCommand}">
+                        <PathIcon Data="{StaticResource IconAdd}" />
+                    </Button>
+                </Grid>
+
+                <!-- Tags -->
+                <TextBlock Classes="fieldLabel" Text="Tags (separadas por vírgula)" Margin="0,8,0,0" />
+                <TextBox MinHeight="48" VerticalContentAlignment="Center" Text="{Binding EditTags}"
+                         TextInputOptions.ShowSuggestions="False" TextInputOptions.AutoCapitalization="False"
+                         PlaceholderText="trabalho, dev" />
+
+                <!-- Validade -->
+                <CheckBox IsChecked="{Binding EditExpires}" Content="Esta entrada expira" Margin="0,8,0,0" MinHeight="40" />
+                <CalendarDatePicker SelectedDate="{Binding EditExpiryDate}" IsVisible="{Binding EditExpires}"
+                                    MinHeight="48" HorizontalAlignment="Stretch" AutomationProperties.Name="Data de validade" />
+
+                <!-- TOTP -->
+                <TextBlock Classes="fieldLabel" Text="Chave TOTP (código de verificação)" Margin="0,8,0,0" />
+                <TextBox FontFamily="{StaticResource MkSecretFont}" PasswordChar="{Binding IsEditPasswordVisible, Converter={x:Static k:PasswordMask.FromRevealed}}" MinHeight="48" VerticalContentAlignment="Center" Text="{Binding EditTotp}"
+                         TextInputOptions.ContentType="Password" TextInputOptions.IsSensitive="True"
+                         TextInputOptions.ShowSuggestions="False" TextInputOptions.AutoCapitalization="False"
+                         PlaceholderText="Segredo base32 ou otpauth://" />
+                <WrapPanel>
+                    <Button Classes="tonal" Content="Escanear QR code" Margin="0,0,8,8" IsVisible="{Binding CanScanQrWithCamera}"
+                            Command="{Binding ScanTotpQrFromCameraCommand}" AutomationProperties.Name="Escanear QR code com a câmera" />
+                    <Button Classes="tonal" Content="Ler QR code de uma imagem" Margin="0,0,0,8"
+                            Command="{Binding ScanTotpQrFromImageCommand}" AutomationProperties.Name="Ler QR code de uma imagem" />
+                    <Button Classes="tonal" Content="Ler QR code da área de transferência" Margin="0,0,0,8"
+                            Command="{Binding ScanTotpQrFromClipboardCommand}" AutomationProperties.Name="Ler QR code da área de transferência" />
+                </WrapPanel>
+                <StackPanel Spacing="4" IsVisible="{Binding HasTotpChoices}">
+                    <TextBlock Classes="fieldLabel" Text="Este QR tem várias contas. Qual vai nesta entrada?" TextWrapping="Wrap" />
+                    <ItemsControl ItemsSource="{Binding TotpChoices}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="totp:OtpAccount">
+                                <Button Classes="tonal" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" MinHeight="48"
+                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ChooseTotpAccountCommand}"
+                                        CommandParameter="{Binding}">
+                                    <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Content="Cancelar" HorizontalAlignment="Left" Command="{Binding DismissTotpChoicesCommand}" />
+                </StackPanel>
+
+                <!-- Auto-type (desktop) -->
+                <StackPanel Spacing="6" IsVisible="{Binding AutoTypeAvailable}">
+                    <TextBlock Classes="fieldLabel" Text="Auto-type" Margin="0,8,0,0" />
+                    <CheckBox IsChecked="{Binding EditAutoTypeEnabled}" Content="Permitir digitar esta entrada" MinHeight="40" />
+                    <TextBox MinHeight="48" VerticalContentAlignment="Center" Text="{Binding EditAutoTypeSequence}"
+                             IsVisible="{Binding EditAutoTypeEnabled}" PlaceholderText="{Binding AutoTypeDefaultHint}"
+                             TextInputOptions.ShowSuggestions="False" TextInputOptions.AutoCapitalization="False"
+                             AutomationProperties.Name="Sequência de auto-type" />
+                    <TextBox MinHeight="72" AcceptsReturn="True" TextWrapping="Wrap" Text="{Binding EditAutoTypeWindows}"
+                             IsVisible="{Binding EditAutoTypeEnabled}"
+                             PlaceholderText="Janelas (uma por linha): título com * ou //regex | sequência"
+                             TextInputOptions.ShowSuggestions="False" AutomationProperties.Name="Janelas do auto-type" />
+                    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding EditAutoTypeEnabled}"
+                               Text="Comandos: {USERNAME} {PASSWORD} {TITLE} {URL} {NOTES} {TOTP} {S:Campo} {TAB} {ENTER} {DELAY 500}. ^ = Ctrl, % = Alt, + = Shift." />
+                </StackPanel>
+
+                <!-- Campos personalizados -->
+                <TextBlock Classes="fieldLabel" Text="Campos personalizados" Margin="0,8,0,0" />
+                <ItemsControl ItemsSource="{Binding EditCustomFields}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CustomFieldRow">
+                            <Border Classes="card" Padding="12">
+                                <StackPanel Spacing="8">
+                                    <TextBox MinHeight="44" VerticalContentAlignment="Center" Text="{Binding Name}"
+                                             PlaceholderText="Nome do campo" TextInputOptions.ShowSuggestions="False" />
+                                    <TextBox MinHeight="44" VerticalContentAlignment="Center" Text="{Binding Value}"
+                                             PlaceholderText="Valor" IsVisible="{Binding !IsProtected}"
+                                             TextInputOptions.ShowSuggestions="False" />
+                                    <TextBox FontFamily="{StaticResource MkSecretFont}" PasswordChar="{Binding IsRevealed, Converter={x:Static k:PasswordMask.FromRevealed}}" MinHeight="44" VerticalContentAlignment="Center" Text="{Binding Value}"
+                                             PlaceholderText="Valor" IsVisible="{Binding IsProtected}"
+                                             TextInputOptions.ContentType="Password" TextInputOptions.IsSensitive="True"
+                                             TextInputOptions.ShowSuggestions="False" />
+                                    <Grid ColumnDefinitions="*,Auto,Auto">
+                                        <CheckBox IsChecked="{Binding IsProtected}" Content="Valor protegido" MinHeight="40" />
+                                        <Button Grid.Column="1" Classes="icon" IsVisible="{Binding IsProtected}"
+                                                ToolTip.Tip="Mostrar/ocultar" AutomationProperties.Name="Mostrar ou ocultar valor"
+                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ToggleCustomFieldRevealCommand}"
+                                                CommandParameter="{Binding}">
+                                            <PathIcon Data="{StaticResource IconVisibility}" />
+                                        </Button>
+                                        <Button Grid.Column="2" Classes="icon" ToolTip.Tip="Remover campo"
+                                                AutomationProperties.Name="Remover campo"
+                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RemoveCustomFieldCommand}"
+                                                CommandParameter="{Binding}">
+                                            <PathIcon Data="{StaticResource IconClose}" />
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Classes="tonal" HorizontalAlignment="Left" Content="Adicionar campo"
+                        Command="{Binding AddCustomFieldCommand}" AutomationProperties.Name="Adicionar campo personalizado" />
+
+                <!-- Anexos -->
+                <TextBlock Classes="fieldLabel" Text="Anexos" Margin="0,8,0,0" />
+                <ItemsControl ItemsSource="{Binding EditAttachments}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AttachmentRow">
+                            <Grid ColumnDefinitions="*,Auto" MinHeight="48">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="muted" FontSize="12"
+                                               Text="{Binding Size, Converter={x:Static local:FileSizeConverter.Instance}}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="icon" ToolTip.Tip="Remover anexo"
+                                        AutomationProperties.Name="Remover anexo"
+                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RemoveAttachmentCommand}"
+                                        CommandParameter="{Binding}">
+                                    <PathIcon Data="{StaticResource IconClose}" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Classes="tonal" HorizontalAlignment="Left" Content="Anexar arquivo"
+                        Command="{Binding AddAttachmentCommand}" AutomationProperties.Name="Anexar arquivo" />
+
+                <TextBlock Classes="fieldLabel" Text="Notas" Margin="0,8,0,0" />
+                <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="240"
+                         Text="{Binding EditNotes}" TextInputOptions.ShowSuggestions="False"
+                         TextInputOptions.IsSensitive="True" />
+
+                <!-- Excluir: o primeiro toque pede confirmação -->
+                <StackPanel IsVisible="{Binding !IsNewEntry}" Margin="0,24,0,0" Spacing="8">
+                    <TextBlock Text="Excluir move a entrada para a lixeira do banco." Classes="muted" FontSize="12"
+                               TextWrapping="Wrap" IsVisible="{Binding IsConfirmingDelete}" />
+                    <Button Classes="tonal" Command="{Binding DeleteEntryCommand}" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" AutomationProperties.Name="Excluir entrada">
+                        <Panel>
+                            <TextBlock Text="Excluir entrada" IsVisible="{Binding !IsConfirmingDelete}" />
+                            <TextBlock Text="Toque de novo para confirmar" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource MkError}" IsVisible="{Binding IsConfirmingDelete}" />
+                        </Panel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

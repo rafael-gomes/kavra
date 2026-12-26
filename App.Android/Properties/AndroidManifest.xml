@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:installLocation="auto">
+	<uses-permission android:name="android.permission.INTERNET" />
+	<!-- Prompt biométrico (digital/rosto) e consulta de disponibilidade: sem isto o Android lança SecurityException. -->
+	<uses-permission android:name="android.permission.USE_BIOMETRIC" />
+	<!-- Câmera: só para ler o QR code do TOTP; pedida na hora de usar. Sem câmera o app continua instalável. -->
+	<uses-permission android:name="android.permission.CAMERA" />
+	<uses-feature android:name="android.hardware.camera" android:required="false" />
+	<application android:label="Kavra" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" />
+</manifest>

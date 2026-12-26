@@ -1,0 +1,111 @@
+<!-- Importar contas de verificação (2FA) em lote: Google Authenticator, otpauth://, orientação para Authy. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Kavra.ViewModels"
+             xmlns:core="using:Vault.Core"
+             x:Class="Kavra.Views.ImportOtpView"
+             x:DataType="vm:MainViewModel">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="4,8,16,4">
+            <Button Classes="icon" Command="{Binding CloseImportCommand}" ToolTip.Tip="Fechar (Esc)"
+                    AutomationProperties.Name="Fechar importação">
+                <PathIcon Data="{StaticResource IconClose}" />
+            </Button>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0">
+                <TextBlock Classes="title" Text="Importar contas de verificação" />
+            </StackPanel>
+        </Grid>
+
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="8" Margin="16,8,16,32">
+
+                <TextBlock Classes="section" Text="ORIGEM" />
+                <Border Classes="card" Padding="16,12">
+                    <StackPanel Spacing="10">
+                        <ComboBox ItemsSource="{x:Static vm:MainViewModel.ImportSources}" SelectedItem="{Binding SelectedImportSource}"
+                                  HorizontalAlignment="Stretch" MinHeight="48" AutomationProperties.Name="Origem das contas">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ImportSource">
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding SelectedImportSource.Steps}" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Classes="section" Text="LER" Margin="0,8,0,0" IsVisible="{Binding ImportCanRead}" />
+                <Border Classes="card" Padding="16,12" IsVisible="{Binding ImportCanRead}">
+                    <StackPanel Spacing="8">
+                        <Button Classes="tonal" Content="Escolher arquivo de exportação" MinHeight="48" HorizontalAlignment="Stretch"
+                                IsVisible="{Binding ImportAcceptsFile}"
+                                Command="{Binding ImportFromFileCommand}" AutomationProperties.Name="Escolher arquivo de exportação" />
+                        <Button Classes="tonal" Content="Ler QR code de uma imagem" MinHeight="48" HorizontalAlignment="Stretch"
+                                IsVisible="{Binding ImportAcceptsQr}"
+                                Command="{Binding ImportFromImageCommand}" AutomationProperties.Name="Ler QR code de uma imagem" />
+                        <Button Classes="tonal" Content="Ler QR code da área de transferência" MinHeight="48" HorizontalAlignment="Stretch"
+                                IsVisible="{Binding ImportAcceptsQr}"
+                                Command="{Binding ImportFromClipboardImageCommand}" AutomationProperties.Name="Ler QR code da área de transferência" />
+                        <Button Classes="tonal" Content="Escanear QR code com a câmera" MinHeight="48" HorizontalAlignment="Stretch"
+                                IsVisible="{Binding ImportCanScanWithCamera}"
+                                Command="{Binding ImportFromCameraCommand}" AutomationProperties.Name="Escanear QR code com a câmera" />
+                        <Button Classes="tonal" Content="Colar texto da área de transferência" MinHeight="48" HorizontalAlignment="Stretch"
+                                IsVisible="{Binding ImportAcceptsText}"
+                                Command="{Binding ImportFromClipboardTextCommand}" AutomationProperties.Name="Colar texto da área de transferência" />
+                        <TextBlock Text="{Binding ImportMessage}" TextWrapping="Wrap"
+                                   IsVisible="{Binding ImportMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <TextBlock Text="{Binding ImportBatchNote}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                   IsVisible="{Binding ImportBatchNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <TextBlock Text="{Binding ImportError}" TextWrapping="Wrap" Foreground="{DynamicResource MkError}"
+                                   IsVisible="{Binding ImportError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Classes="section" Text="CONTAS LIDAS" Margin="0,8,0,0" IsVisible="{Binding ImportHasRows}" />
+                <Border Classes="card" Padding="8,4" IsVisible="{Binding ImportHasRows}">
+                    <ItemsControl ItemsSource="{Binding ImportRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ImportRow">
+                                <CheckBox IsChecked="{Binding IsSelected}" MinHeight="48" Margin="4,0" AutomationProperties.Name="{Binding Title}">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                        <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding Note}"
+                                                   Foreground="{DynamicResource MkError}"
+                                                   IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <TextBlock Classes="section" Text="DESTINO" Margin="0,8,0,0" IsVisible="{Binding ImportHasRows}" />
+                <Border Classes="card" Padding="16,12" IsVisible="{Binding ImportHasRows}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Classes="fieldLabel" Text="Banco" />
+                        <ComboBox ItemsSource="{Binding Vaults}" SelectedItem="{Binding ImportVault}"
+                                  HorizontalAlignment="Stretch" MinHeight="48" AutomationProperties.Name="Banco de destino">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="core:OpenVault">
+                                    <TextBlock Text="{Binding DisplayName}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Classes="fieldLabel" Text="Pasta" />
+                        <ComboBox ItemsSource="{Binding ImportGroups}" SelectedItem="{Binding ImportGroup}"
+                                  HorizontalAlignment="Stretch" MinHeight="48" AutomationProperties.Name="Pasta de destino">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="core:GroupInfo">
+                                    <TextBlock Text="{Binding Path}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Classes="primary accent" Content="{Binding ImportButtonText}" MinHeight="48" HorizontalAlignment="Stretch"
+                                IsEnabled="{Binding ImportCanRun}" Command="{Binding RunImportCommand}"
+                                AutomationProperties.Name="Importar contas selecionadas" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

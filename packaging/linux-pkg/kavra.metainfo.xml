@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>kavra</id>
+  <name>Kavra</name>
+  <summary>Gerenciador de senhas compatível com KeePass (KDBX)</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer_name>Rafael Gomes de Oliveira</developer_name>
+  <description>
+    <p>O Kavra abre bancos KeePass (KDBX), vários ao mesmo tempo, cada um com a sua senha e o seu arquivo-chave, guardados em arquivo local, no Dropbox ou no Google Drive.</p>
+    <p>Busca em todos os bancos, pastas, campos personalizados, TOTP, gerador de senhas e auto-type (digitar usuário e senha na janela em foco).</p>
+  </description>
+  <launchable type="desktop-id">kavra.desktop</launchable>
+  <categories><category>Utility</category><category>Security</category></categories>
+  <content_rating type="oars-1.1"/>
+</component>

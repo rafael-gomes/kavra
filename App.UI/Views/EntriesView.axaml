@@ -1,0 +1,362 @@
+<!-- Lista unificada de senhas: busca sempre visível, filtro por banco, copiar senha em um toque. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Kavra.ViewModels"
+             xmlns:c="using:Kavra.Controls"
+             xmlns:core="using:Vault.Core"
+             xmlns:local="using:Kavra"
+             x:Class="Kavra.Views.EntriesView"
+             x:DataType="vm:MainViewModel">
+    <UserControl.Resources>
+        <!-- Linha de entrada (a mesma na lista inteira e na lista da pasta) -->
+        <DataTemplate x:Key="EntryRowTemplate" x:DataType="core:EntryRef">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <c:ItemIcon Entry="{Binding}" Size="40" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Margin="14,0,8,0" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="muted" FontSize="13" TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding UserName}" /><Run Text="  ·  " /><Run Text="{Binding GroupPath}" />
+                    </TextBlock>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <Button Classes="icon" ToolTip.Tip="Copiar usuário"
+                        AutomationProperties.Name="Copiar usuário"
+                        IsVisible="{Binding !$parent[UserControl].((vm:MainViewModel)DataContext).IsAutofillPicking}"
+                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).CopyUserNameCommand}"
+                        CommandParameter="{Binding}">
+                    <PathIcon Data="{StaticResource IconPerson}" />
+                </Button>
+                <Button Classes="icon" ToolTip.Tip="Copiar senha"
+                        AutomationProperties.Name="Copiar senha"
+                        IsVisible="{Binding !$parent[UserControl].((vm:MainViewModel)DataContext).IsAutofillPicking}"
+                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).CopyPasswordCommand}"
+                        CommandParameter="{Binding}">
+                    <PathIcon Data="{StaticResource IconKey}" />
+                </Button>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!-- Linha da grade de pastas: mini-cartões lado a lado (altura do maior) e, embaixo, o que a pasta
+             pedir (ações, renomear, confirmar exclusão), em largura inteira -->
+        <DataTemplate x:Key="FolderGridRowTemplate" x:DataType="vm:FolderGridRow">
+            <StackPanel>
+                <ItemsControl ItemsSource="{Binding Cells}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" Columns="{Binding Columns}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FolderCell">
+                            <Button Classes="folderCard" Command="{Binding Node.SelectCommand}"
+                                    IsVisible="{Binding Node.IsDisplaying}"
+                                    AutomationProperties.Name="{Binding Node.Name, StringFormat='Abrir pasta {0}'}">
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <c:ItemIcon Group="{Binding Node.Info}" VaultId="{Binding Node.Vault.Id}" Size="36"
+                                                VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="1">
+                                        <TextBlock Text="{Binding Node.Name}" FontWeight="Bold" FontSize="14.5"
+                                                   TextWrapping="Wrap" />
+                                        <TextBlock Classes="muted" FontSize="12" Text="{Binding Node.CountsText}"
+                                                   IsVisible="{Binding ShowCounts}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <ItemsControl ItemsSource="{Binding Cells}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FolderCell">
+                            <StackPanel>
+                                <WrapPanel IsVisible="{Binding Node.IsActionsOpen}" Margin="4,0,4,4">
+                                    <Button Classes="tonal" Content="Novo subgrupo" Margin="0,0,6,6" Command="{Binding Node.NewSubgroupCommand}" />
+                                    <Button Classes="tonal" Content="Renomear" Margin="0,0,6,6" Command="{Binding Node.StartRenameCommand}" />
+                                    <Button Classes="tonal" Content="Mover" Margin="0,0,6,6" Command="{Binding Node.MoveCommand}" />
+                                    <Button Classes="tonal" Content="Ícone" Margin="0,0,6,6" Command="{Binding Node.ChangeIconCommand}"
+                                            AutomationProperties.Name="Trocar o ícone da pasta" />
+                                    <Button Classes="tonal" Content="Excluir" Margin="0,0,6,6" Command="{Binding Node.AskDeleteCommand}" />
+                                </WrapPanel>
+                                <Grid ColumnDefinitions="*,Auto,Auto" MinHeight="56" IsVisible="{Binding Node.IsRenaming}">
+                                    <TextBox MinHeight="44" VerticalContentAlignment="Center" Text="{Binding Node.NameDraft}"
+                                             TextInputOptions.ShowSuggestions="False" AutomationProperties.Name="Nome do grupo">
+                                        <TextBox.KeyBindings>
+                                            <KeyBinding Gesture="Enter" Command="{Binding Node.CommitRenameCommand}" />
+                                            <KeyBinding Gesture="Escape" Command="{Binding Node.CancelRenameCommand}" />
+                                        </TextBox.KeyBindings>
+                                    </TextBox>
+                                    <Button Grid.Column="1" Classes="icon" Command="{Binding Node.CommitRenameCommand}"
+                                            ToolTip.Tip="Salvar nome" AutomationProperties.Name="Salvar nome do grupo">
+                                        <PathIcon Data="{StaticResource IconCheck}" />
+                                    </Button>
+                                    <Button Grid.Column="2" Classes="icon" Command="{Binding Node.CancelRenameCommand}"
+                                            ToolTip.Tip="Cancelar" AutomationProperties.Name="Cancelar renomear">
+                                        <PathIcon Data="{StaticResource IconClose}" />
+                                    </Button>
+                                </Grid>
+                                <Border Classes="card" Margin="0,2,0,6" Padding="12" IsVisible="{Binding Node.IsConfirmingDelete}">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock TextWrapping="Wrap">
+                                            <Run Text="Excluir " /><Run Text="{Binding Node.Name}" FontWeight="SemiBold" /><Run Text=" e tudo dentro dela? Vai para a lixeira do banco." />
+                                        </TextBlock>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Button Classes="tonal accent" Content="Excluir" Command="{Binding Node.ConfirmDeleteCommand}"
+                                                    AutomationProperties.Name="Confirmar exclusão do grupo" />
+                                            <Button Classes="tonal" Content="Cancelar" Command="{Binding Node.CancelDeleteCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="FolderEmptyTemplate" x:DataType="vm:FolderEmptyItem">
+            <StackPanel Spacing="8" Margin="24,32" HorizontalAlignment="Center">
+                <PathIcon Data="{StaticResource IconFolder}" Width="40" Height="40"
+                          Foreground="{DynamicResource MkMutedText}" />
+                <TextBlock Classes="muted" Text="Pasta vazia. Use ⋮ para criar um subgrupo ou + para uma entrada."
+                           TextWrapping="Wrap" TextAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- Cabeçalho (padrão B2): título · Nova (desktop) · bloquear; busca; Todas | Pastas -->
+        <StackPanel DockPanel.Dock="Top" Margin="16,10,8,4" Spacing="10">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+                <TextBlock Text="Senhas" FontSize="26" FontWeight="Bold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="primary accent" Command="{Binding NewEntryCommand}"
+                        IsVisible="{Binding ShowAddButton}" Margin="0,0,4,0" Padding="12,0,16,0"
+                        ToolTip.Tip="Nova entrada (Ctrl+N)" AutomationProperties.Name="Nova entrada">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconAdd}" Width="18" Height="18" />
+                        <TextBlock Text="Nova" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="icon" Command="{Binding LockAllCommand}" IsVisible="{Binding !IsExpanded}"
+                        ToolTip.Tip="Bloquear tudo (Ctrl+L)" AutomationProperties.Name="Bloquear tudo">
+                    <PathIcon Data="{StaticResource IconLock}" />
+                </Button>
+            </Grid>
+            <Panel Margin="0,0,8,0">
+            <TextBox x:Name="SearchBox" MinHeight="48" CornerRadius="24"
+                     VerticalContentAlignment="Center" Padding="8,0,12,0"
+                     TextInputOptions.ContentType="Search" TextInputOptions.ShowSuggestions="False"
+                     PlaceholderText="Buscar" AutomationProperties.Name="Buscar em todos os bancos" Text="{Binding SearchText}">
+                <TextBox.InnerLeftContent>
+                    <PathIcon Data="{StaticResource IconSearch}" Width="20" Height="20" Margin="14,0,4,0"
+                              Foreground="{DynamicResource MkMutedText}" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
+            </Panel>
+            <Grid ColumnDefinitions="*,*" Margin="0,0,8,0" IsVisible="{Binding !IsAutofillPicking}">
+                <RadioButton Theme="{StaticResource SegmentRadio}" CornerRadius="10,0,0,10"
+                             IsChecked="{Binding !IsFolderMode, Mode=OneWay}" Command="{Binding ShowAllEntriesCommand}"
+                             AutomationProperties.Name="Ver todas as entradas">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource KpIcon57}" Width="18" Height="18" />
+                        <TextBlock Text="Todas" VerticalAlignment="Center" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton Grid.Column="1" Theme="{StaticResource SegmentRadio}" CornerRadius="0,10,10,0"
+                             IsChecked="{Binding IsFolderMode, Mode=OneWay}" Command="{Binding BrowseFoldersCommand}"
+                             AutomationProperties.Name="Navegar por pastas">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconFolder}" Width="18" Height="18" />
+                        <TextBlock Text="Pastas" VerticalAlignment="Center" />
+                    </StackPanel>
+                </RadioButton>
+            </Grid>
+        </StackPanel>
+
+        <!-- Modo autofill: escolher a conta que vai ser preenchida no outro app/site -->
+        <Border DockPanel.Dock="Top" Margin="16,4,16,4" Padding="16,10,4,10" CornerRadius="12"
+                Background="{DynamicResource MkSelected}" IsVisible="{Binding IsAutofillPicking}">
+            <StackPanel>
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <PathIcon Data="{StaticResource IconKey}" Width="20" Height="20" />
+                    <TextBlock Grid.Column="1" Margin="12,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                               FontWeight="SemiBold" Text="{Binding AutofillBanner}" />
+                    <Button Grid.Column="2" Classes="icon" Command="{Binding CancelAutofillCommand}"
+                            ToolTip.Tip="Cancelar" AutomationProperties.Name="Cancelar preenchimento">
+                        <PathIcon Data="{StaticResource IconClose}" />
+                    </Button>
+                </Grid>
+                <CheckBox IsChecked="{Binding AutofillRememberChoice}" IsVisible="{Binding CanRememberAutofillChoice}"
+                          MinHeight="40" Margin="0,0,12,0">
+                    <TextBlock TextWrapping="Wrap" FontSize="13" Text="{Binding AutofillRememberLabel}" />
+                </CheckBox>
+            </StackPanel>
+        </Border>
+
+        <!-- Modo pastas: caminho tocável · grupo atual (⋮) · incluir subgrupos -->
+        <Border DockPanel.Dock="Top" Margin="12,0,12,4" Padding="4,4,4,6" CornerRadius="16" Classes="card"
+                IsVisible="{Binding ShowFolderBar}">
+            <StackPanel>
+                <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="48">
+                    <Button Classes="icon" Command="{Binding FolderUpCommand}" ToolTip.Tip="Subir um nível (Esc)"
+                            AutomationProperties.Name="Subir um nível">
+                        <PathIcon Data="{StaticResource IconArrowBack}" />
+                    </Button>
+                    <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                  VerticalAlignment="Center">
+                        <ItemsControl ItemsSource="{Binding Crumbs}" VerticalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:Crumb">
+                                    <StackPanel Orientation="Horizontal">
+                                        <PathIcon Data="{StaticResource IconArrowBack}" Width="12" Height="12" Margin="2,0" VerticalAlignment="Center"
+                                                  RenderTransform="rotate(180deg)" Foreground="{DynamicResource MkMutedText}"
+                                                  IsVisible="{Binding !IsFirst}" />
+                                        <Button Background="Transparent" Padding="8,0" MinHeight="40" CornerRadius="20"
+                                                VerticalContentAlignment="Center" VerticalAlignment="Center"
+                                                Content="{Binding Name}" FontWeight="{Binding IsCurrent, Converter={x:Static local:RootWeightConverter.Instance}}"
+                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).GoToCrumbCommand}"
+                                                CommandParameter="{Binding}" AutomationProperties.Name="Ir para o grupo" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <Button Grid.Column="2" Classes="icon" Command="{Binding CurrentGroup.ToggleActionsCommand}"
+                            ToolTip.Tip="Ações deste grupo" AutomationProperties.Name="Ações do grupo atual">
+                        <PathIcon Data="{StaticResource IconMoreVert}" />
+                    </Button>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,Auto" Margin="12,0,8,0">
+                    <TextBlock Classes="muted" FontSize="12" VerticalAlignment="Center" Text="{Binding FolderSummary}" />
+                    <CheckBox Grid.Column="1" IsChecked="{Binding GroupIncludeSub}" MinHeight="36"
+                              AutomationProperties.Name="Incluir subgrupos">
+                        <TextBlock FontSize="13" Text="Incluir subgrupos" />
+                    </CheckBox>
+                </Grid>
+
+                <!-- Ações do grupo atual -->
+                <WrapPanel IsVisible="{Binding CurrentGroup.IsActionsOpen}" Margin="12,4,8,0">
+                    <Button Classes="tonal" Content="Novo subgrupo" Margin="0,0,6,6"
+                            Command="{Binding CurrentGroup.NewSubgroupCommand}" AutomationProperties.Name="Novo subgrupo aqui" />
+                    <Button Classes="tonal" Content="Renomear" Margin="0,0,6,6" IsVisible="{Binding !CurrentGroup.IsRoot}"
+                            Command="{Binding CurrentGroup.StartRenameCommand}" AutomationProperties.Name="Renomear este grupo" />
+                    <Button Classes="tonal" Content="Mover" Margin="0,0,6,6" IsVisible="{Binding !CurrentGroup.IsRoot}"
+                            Command="{Binding CurrentGroup.MoveCommand}" AutomationProperties.Name="Mover este grupo" />
+                    <Button Classes="tonal" Content="Ícone" Margin="0,0,6,6"
+                            Command="{Binding CurrentGroup.ChangeIconCommand}" AutomationProperties.Name="Trocar o ícone deste grupo" />
+                    <Button Classes="tonal" Content="Excluir" Margin="0,0,6,6" IsVisible="{Binding !CurrentGroup.IsRoot}"
+                            Command="{Binding CurrentGroup.AskDeleteCommand}" AutomationProperties.Name="Excluir este grupo" />
+                </WrapPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto" Margin="12,4,4,0" IsVisible="{Binding CurrentGroup.IsRenaming}">
+                    <TextBox MinHeight="44" VerticalContentAlignment="Center" Text="{Binding CurrentGroup.NameDraft}"
+                             TextInputOptions.ShowSuggestions="False" AutomationProperties.Name="Novo nome do grupo">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding CurrentGroup.CommitRenameCommand}" />
+                            <KeyBinding Gesture="Escape" Command="{Binding CurrentGroup.CancelRenameCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <Button Grid.Column="1" Classes="icon" Command="{Binding CurrentGroup.CommitRenameCommand}"
+                            AutomationProperties.Name="Salvar nome do grupo atual">
+                        <PathIcon Data="{StaticResource IconCheck}" />
+                    </Button>
+                    <Button Grid.Column="2" Classes="icon" Command="{Binding CurrentGroup.CancelRenameCommand}"
+                            AutomationProperties.Name="Cancelar renomear grupo atual">
+                        <PathIcon Data="{StaticResource IconClose}" />
+                    </Button>
+                </Grid>
+                <StackPanel Spacing="8" Margin="12,4,8,4" IsVisible="{Binding CurrentGroup.IsConfirmingDelete}">
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MkError}"
+                               Text="Excluir este grupo e tudo dentro dele? Vai para a lixeira do banco." />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="tonal accent" Content="Excluir" Command="{Binding CurrentGroup.ConfirmDeleteCommand}"
+                                AutomationProperties.Name="Confirmar exclusão do grupo atual" />
+                        <Button Classes="tonal" Content="Cancelar" Command="{Binding CurrentGroup.CancelDeleteCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Chips: Todos · Pessoal · Compartilhado -->
+        <ListBox DockPanel.Dock="Top" Classes="chips" Margin="0,4,0,8"
+                 ItemsSource="{Binding VaultFilters}" SelectedItem="{Binding SelectedVaultFilter}"
+                 IsVisible="{Binding ShowVaultFilters}">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:VaultFilter">
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Usadas recentemente (só em "Todas", sem busca nem filtro): cartões numa faixa que rola para o lado -->
+        <StackPanel DockPanel.Dock="Top" IsVisible="{Binding ShowRecentEntries}" Spacing="4" Margin="0,0,0,8">
+            <TextBlock Classes="section" Text="USADAS RECENTEMENTE" Margin="16,4,16,0" />
+            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding RecentEntryRows}" Margin="12,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="core:EntryRef">
+                            <Button Width="116" Padding="12" CornerRadius="16" Background="{DynamicResource MkCardBg}"
+                                    HorizontalContentAlignment="Left" VerticalContentAlignment="Top"
+                                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenRecentEntryCommand}"
+                                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}">
+                                <StackPanel Spacing="6">
+                                    <c:ItemIcon Entry="{Binding}" Size="36" HorizontalAlignment="Left" />
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding VaultName}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+
+        <Panel>
+            <!-- Lista inteira (padrão): rola sozinha e só desenha o que aparece -->
+            <ListBox x:Name="EntriesList" Classes="rows" ItemsSource="{Binding Entries}" Padding="0,0,0,88"
+                     SelectedItem="{Binding SelectedEntry}" IsVisible="{Binding ShowFlatList}"
+                     ItemTemplate="{StaticResource EntryRowTemplate}" />
+
+            <!-- Modo pastas: grade de pastas e entradas do nível numa só lista virtualizada -->
+            <ListBox x:Name="FolderList" Classes="rows folders" ItemsSource="{Binding FolderListItems}" Padding="0,0,0,88"
+                     SelectedItem="{Binding SelectedFolderListItem}" IsVisible="{Binding ShowFolderBar}">
+                <ListBox.DataTemplates>
+                    <StaticResource ResourceKey="EntryRowTemplate" />
+                    <StaticResource ResourceKey="FolderGridRowTemplate" />
+                    <StaticResource ResourceKey="FolderEmptyTemplate" />
+                </ListBox.DataTemplates>
+            </ListBox>
+
+            <!-- Celular: "+" flutuante, só o ícone (Material 3) -->
+            <Button Classes="fab" IsVisible="{Binding ShowAddFab}" Command="{Binding NewEntryCommand}"
+                    ToolTip.Tip="Nova entrada" AutomationProperties.Name="Nova entrada" ZIndex="1">
+                <PathIcon Data="{StaticResource IconAdd}" />
+            </Button>
+
+            <StackPanel IsVisible="{Binding ShowNoResults}" Spacing="8" Margin="24"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                <PathIcon Data="{StaticResource IconSearch}" Width="40" Height="40"
+                          Foreground="{DynamicResource MkMutedText}" />
+                <TextBlock Classes="muted" Text="Nenhuma entrada encontrada." TextWrapping="Wrap"
+                           TextAlignment="Center" />
+            </StackPanel>
+        </Panel>
+    </DockPanel>
+</UserControl>

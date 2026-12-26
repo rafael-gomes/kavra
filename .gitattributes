@@ -1,0 +1,8 @@
+* text=auto
+*.sh text eol=lf
+*.iss text eol=crlf
+*.png binary
+*.ico binary
+*.kdbx binary
+*.keyx binary
+*.pdf binary

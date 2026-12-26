@@ -1,0 +1,53 @@
+<!-- Aba "Códigos": os códigos de verificação (TOTP/HOTP) de todos os bancos abertos; tocar copia. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Kavra.ViewModels"
+             xmlns:c="using:Kavra.Controls"
+             x:Class="Kavra.Views.CodesView"
+             x:DataType="vm:MainViewModel">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Códigos" FontSize="26" FontWeight="Bold" Margin="16,16,16,4" />
+        <TextBlock DockPanel.Dock="Top" Classes="muted" FontSize="13" TextWrapping="Wrap" Margin="16,0,16,8"
+                   Text="Toque para copiar. Vêm do campo de código de verificação de cada entrada, de todos os bancos abertos." />
+        <Panel>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding CodeRows}" Margin="12,4,12,24">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CodeRow">
+                            <Button Classes="codeRow" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    Margin="0,0,0,6" Padding="12,10" CornerRadius="14" MinHeight="64"
+                                    Background="{DynamicResource MkCardBg}"
+                                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).CopyCodeCommand}"
+                                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding Entry.Title}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <c:ItemIcon Entry="{Binding Entry}" Size="40" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                        <TextBlock Text="{Binding Entry.Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="muted" FontSize="12.5" Text="{Binding Entry.UserName}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding Info}" Foreground="{DynamicResource MkMutedText}"
+                                                   IsVisible="{Binding Info, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="4">
+                                        <TextBlock Text="{Binding Display}" FontFamily="{StaticResource MkSecretFont}" FontSize="24"
+                                                   FontWeight="SemiBold" Foreground="{DynamicResource SystemAccentColor}" HorizontalAlignment="Right" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding IsTotp}">
+                                            <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Height="3" MinWidth="0" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Classes="muted" FontSize="11" Text="{Binding SecondsText}" />
+                                        </Grid>
+                                        <TextBlock IsVisible="{Binding IsHotp}" Classes="muted" FontSize="12" HorizontalAlignment="Right"
+                                                   Text="Toque para gerar" />
+                                    </StackPanel>
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <StackPanel IsVisible="{Binding CodesEmpty}" Spacing="8" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <PathIcon Data="{StaticResource IconPin}" Width="40" Height="40" Foreground="{DynamicResource MkMutedText}" />
+                <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                           Text="Nenhuma entrada com código de verificação. Adicione a chave TOTP ao editar uma entrada, ou importe em Ajustes › Importar contas de verificação." />
+            </StackPanel>
+        </Panel>
+    </DockPanel>
+</UserControl>

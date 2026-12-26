@@ -1,0 +1,170 @@
+<!-- Escolher ícone (entrada ou pasta): ícones do KeePass com busca, cor, logo automático e imagem própria. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Kavra.ViewModels"
+             xmlns:c="using:Kavra.Controls"
+             x:Class="Kavra.Views.IconPickerView"
+             x:DataType="vm:MainViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button.iconChoice">
+            <Setter Property="Background" Value="{DynamicResource MkCardBg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource MkStroke}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.iconChoice.selected">
+            <Setter Property="Background" Value="{DynamicResource MkIconBg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentColor}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="Foreground" Value="{DynamicResource MkIconFg}" />
+        </Style>
+    </UserControl.Styles>
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="4,8,16,4">
+            <Button Classes="icon" Command="{Binding CloseIconPickerCommand}" ToolTip.Tip="Cancelar (Esc)"
+                    AutomationProperties.Name="Cancelar escolha de ícone">
+                <PathIcon Data="{StaticResource IconClose}" />
+            </Button>
+            <TextBlock Grid.Column="1" Classes="title" Text="{Binding IconPickerTitle}" VerticalAlignment="Center"
+                       Margin="12,0" TextWrapping="Wrap" />
+        </Grid>
+
+        <!-- Rodapé fixo: cancelar / usar -->
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,2*" ColumnSpacing="10" Margin="16,8,16,16">
+            <Button Classes="tonal" Content="Cancelar" MinHeight="48" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" Command="{Binding CloseIconPickerCommand}" />
+            <Button Grid.Column="1" Classes="primary accent" Content="Usar este ícone" MinHeight="48" HorizontalAlignment="Stretch"
+                    Command="{Binding ApplyIconPickerCommand}" AutomationProperties.Name="Usar este ícone" />
+        </Grid>
+
+        <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="12" Margin="16,4,16,16">
+                <!-- Prévia -->
+                <Border Classes="card" Padding="16,12">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <Panel>
+                            <c:ItemIcon Entry="{Binding IconPickerPreviewEntry}" Size="56" IsVisible="{Binding !IconPickerForGroup}" />
+                            <c:ItemIcon Group="{Binding IconPickerPreviewGroup}" Size="56" IsVisible="{Binding IconPickerForGroup}" />
+                        </Panel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Text="Prévia" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding IconPickerNotice}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource MkIconFg}"
+                                       IsVisible="{Binding IconPickerNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                       Text="O número do ícone fica gravado no banco: o KeePass, o KeePassXC e o KeePassium mostram o mesmo ícone, cada um com o seu desenho." />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Logo automático (entradas) -->
+                <Border Classes="card" Padding="16,12" IsVisible="{Binding !IconPickerForGroup}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Text="Automático (logo do site)" FontWeight="SemiBold" />
+                            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IconPickerHasBrand}">
+                                <Run Text="Este site tem logo embutido: " /><Run Text="{Binding IconPickerBrand}" FontWeight="SemiBold" /><Run Text=". Nada é baixado." />
+                            </TextBlock>
+                            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !IconPickerHasBrand}"
+                                       Text="Não há logo embutido para este site: aparece a chave." />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="tonal" Content="Usar" MinHeight="44" VerticalAlignment="Center"
+                                Command="{Binding UseAutomaticIconCommand}" AutomationProperties.Name="Usar o ícone automático" />
+                    </Grid>
+                </Border>
+
+                <!-- Ícones do KeePass -->
+                <TextBlock Classes="section" Text="ÍCONES" Margin="0,4,0,0" />
+                <TextBox Text="{Binding IconPickerSearch}" PlaceholderText="Buscar ícone (ex.: banco, e-mail, casa)" MinHeight="48"
+                         VerticalContentAlignment="Center" TextInputOptions.ShowSuggestions="False"
+                         AutomationProperties.Name="Buscar ícone" />
+                <ItemsControl ItemsSource="{Binding IconPickerItems}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:IconChoiceItem">
+                            <Button Width="52" Height="52" Padding="0" CornerRadius="14" Classes="iconChoice"
+                                    Classes.selected="{Binding IsSelected}"
+                                    ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PickIconCommand}"
+                                    CommandParameter="{Binding}">
+                                <PathIcon Data="{Binding Geometry}" Width="24" Height="24" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Cor -->
+                <StackPanel Spacing="8" IsVisible="{Binding IconPickerShowColor}">
+                    <TextBlock Classes="section" Text="COR" Margin="0,4,0,0" />
+                    <ItemsControl ItemsSource="{Binding IconColors}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="10" LineSpacing="10" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:IconColor">
+                                <Button Width="44" Height="44" CornerRadius="22" Padding="0" Background="{Binding Swatch}"
+                                        BorderBrush="{DynamicResource MkStroke}" BorderThickness="2"
+                                        ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PickIconColorCommand}"
+                                        CommandParameter="{Binding}">
+                                    <PathIcon Data="{StaticResource IconClose}" Width="18" Height="18"
+                                              IsVisible="{Binding Hex, Converter={x:Static ObjectConverters.IsNull}}" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Imagem própria -->
+                <TextBlock Classes="section" Text="IMAGEM PRÓPRIA" Margin="0,4,0,0" />
+                <Border Classes="card" Padding="16,12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   Text="PNG, JPG ou WebP. É reduzida para 64×64 e guardada dentro do banco (ícone personalizado do KDBX), então aparece também em outros apps." />
+                        <Button Grid.Column="1" Classes="tonal" Content="Escolher imagem" MinHeight="44" VerticalAlignment="Center"
+                                Command="{Binding PickIconImageCommand}" AutomationProperties.Name="Escolher imagem para o ícone" />
+                    </Grid>
+                </Border>
+
+                <!-- Ícone do site (favicon): só por toque, depois do aviso -->
+                <Border Classes="card" Padding="16,12" IsVisible="{Binding FaviconAvailable}">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Text="Pede ao próprio site o ícone dele (só quando você toca). O resultado aparece na prévia e é guardado no banco ao salvar a entrada." />
+                            <Button Grid.Column="1" Classes="tonal" Content="Baixar ícone do site" MinHeight="44" VerticalAlignment="Center"
+                                    Command="{Binding AskFaviconCommand}" IsVisible="{Binding ShowFaviconButton}"
+                                    AutomationProperties.Name="Baixar ícone do site" />
+                        </Grid>
+                        <StackPanel Spacing="10" IsVisible="{Binding IsConfirmingFavicon}">
+                            <TextBlock TextWrapping="Wrap"
+                                       Text="O site fica sabendo que o ícone foi pedido deste aparelho (endereço IP). Nada da entrada é enviado." />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Button Classes="primary accent" Content="Continuar e baixar" MinHeight="44"
+                                        Command="{Binding ConfirmFaviconCommand}" AutomationProperties.Name="Continuar e baixar o ícone" />
+                                <Button Classes="tonal" Content="Cancelar" MinHeight="44"
+                                        Command="{Binding CancelFaviconCommand}" AutomationProperties.Name="Cancelar o download do ícone" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Text="Baixando…" IsVisible="{Binding IsFetchingFavicon}" />
+                        <TextBlock Text="{Binding IconPickerNotice}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource MkIconFg}"
+                                   IsVisible="{Binding IconPickerNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Erros da imagem própria e do ícone do site: ficam junto dos botões que os causam -->
+                <TextBlock Text="{Binding IconPickerError}" Foreground="{DynamicResource MkError}" TextWrapping="Wrap"
+                           AutomationProperties.Name="Erro ao usar a imagem"
+                           IsVisible="{Binding IconPickerError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

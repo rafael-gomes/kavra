@@ -1,0 +1,143 @@
+<!-- Senha e criptografia de um banco: trocar senha mestra/keyfile e ajustar o Argon2. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Kavra.ViewModels"
+             xmlns:k="using:Kavra"
+             x:Class="Kavra.Views.VaultSecurityView"
+             x:DataType="vm:MainViewModel">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="4,8,16,4">
+            <Button Classes="icon" Command="{Binding CloseVaultSecurityCommand}" ToolTip.Tip="Fechar (Esc)"
+                    AutomationProperties.Name="Fechar senha e criptografia">
+                <PathIcon Data="{StaticResource IconClose}" />
+            </Button>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0">
+                <TextBlock Classes="title" Text="Senha e criptografia" />
+                <TextBlock Classes="muted" FontSize="12" Text="{Binding SecVault.DisplayName}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Grid>
+
+        <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding SecBusy}" Margin="16,0" />
+
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="8" Margin="16,8,16,32">
+
+                <!-- Trocar a senha mestra -->
+                <TextBlock Classes="section" Text="TROCAR A SENHA MESTRA" />
+                <Border Classes="card" Padding="16,12">
+                    <StackPanel Spacing="10">
+                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                   Text="Não há como recuperar a senha mestra: se você esquecer, o banco não abre mais. Em bancos do Dropbox/Drive, os outros aparelhos passam a pedir a senha nova." />
+
+                        <StackPanel Spacing="6" IsVisible="{Binding SecUsesPassword}">
+                            <TextBlock Classes="fieldLabel" Text="Senha atual" />
+                            <TextBox FontFamily="{StaticResource MkSecretFont}" PasswordChar="{Binding SecShowPasswords, Converter={x:Static k:PasswordMask.FromRevealed}}" MinHeight="48" VerticalContentAlignment="Center" Text="{Binding SecCurrentPassword}"
+                                     TextInputOptions.ContentType="Password" TextInputOptions.IsSensitive="True"
+                                     TextInputOptions.ShowSuggestions="False"
+                                     AutomationProperties.Name="Senha atual" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="fieldLabel" Text="Senha nova" />
+                            <TextBox FontFamily="{StaticResource MkSecretFont}" PasswordChar="{Binding SecShowPasswords, Converter={x:Static k:PasswordMask.FromRevealed}}" MinHeight="48" VerticalContentAlignment="Center" Text="{Binding SecNewPassword}"
+                                     TextInputOptions.ContentType="Password" TextInputOptions.IsSensitive="True"
+                                     TextInputOptions.ShowSuggestions="False"
+                                     AutomationProperties.Name="Senha nova" />
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="fieldLabel" Text="Confirmar a senha nova" />
+                            <TextBox FontFamily="{StaticResource MkSecretFont}" PasswordChar="{Binding SecShowPasswords, Converter={x:Static k:PasswordMask.FromRevealed}}" MinHeight="48" VerticalContentAlignment="Center" Text="{Binding SecConfirmPassword}"
+                                     TextInputOptions.ContentType="Password" TextInputOptions.IsSensitive="True"
+                                     TextInputOptions.ShowSuggestions="False"
+                                     AutomationProperties.Name="Confirmar a senha nova" />
+                        </StackPanel>
+                        <CheckBox IsChecked="{Binding SecShowPasswords}" Content="Mostrar as senhas" MinHeight="40" />
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="fieldLabel" Text="Keyfile" />
+                            <ComboBox ItemsSource="{Binding SecKeyFileChoices}" SelectedItem="{Binding SelectedSecKeyFileChoice}"
+                                      HorizontalAlignment="Stretch" MinHeight="48" AutomationProperties.Name="O que fazer com o keyfile">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:Choice">
+                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Text="{Binding SecKeyFileInfo}" IsVisible="{Binding SecHasKeyFileInfo}" TextWrapping="Wrap"
+                                       FontSize="13" />
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding SecError}" Foreground="{DynamicResource MkError}" TextWrapping="Wrap"
+                                   IsVisible="{Binding SecError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <Button Classes="primary accent" Content="Trocar a senha" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" Command="{Binding ChangeMasterKeyCommand}"
+                                AutomationProperties.Name="Trocar a senha mestra" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Criptografia (KDF) -->
+                <TextBlock Classes="section" Text="CRIPTOGRAFIA (KDF)" Margin="0,12,0,0" />
+                <Border Classes="card" Padding="16,12">
+                    <StackPanel Spacing="10">
+                        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding SecKdfCurrent}" />
+                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                   Text="O KDF deixa lento descobrir a senha por tentativa. Valores maiores protegem mais e deixam o desbloqueio mais lento, principalmente no celular. Dê ao menos 0,5 s no aparelho mais fraco que for usar." />
+                        <TextBlock Foreground="{DynamicResource MkError}" TextWrapping="Wrap" FontSize="13"
+                                   IsVisible="{Binding SecKdfIsAes}"
+                                   Text="Este banco usa AES-KDF (formato antigo). Aplicar converte para Argon2, mais forte contra ataques com placa de vídeo." />
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="fieldLabel" Text="Algoritmo" />
+                            <ComboBox ItemsSource="{Binding SecKdfAlgorithmChoices}" SelectedItem="{Binding SelectedSecKdfAlgorithm}"
+                                      HorizontalAlignment="Stretch" MinHeight="48" AutomationProperties.Name="Algoritmo do KDF">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="fieldLabel" Text="Memória" />
+                            <ComboBox ItemsSource="{Binding SecKdfMemoryChoices}" SelectedItem="{Binding SelectedSecKdfMemory}"
+                                      HorizontalAlignment="Stretch" MinHeight="48" AutomationProperties.Name="Memória do KDF">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Foreground="{DynamicResource MkError}" FontSize="13" TextWrapping="Wrap"
+                                       Text="{Binding SecKdfWarning}" IsVisible="{Binding SecHasKdfWarning}" />
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="fieldLabel" Text="Passagens (iterações)" />
+                            <ComboBox ItemsSource="{Binding SecKdfIterationChoices}" SelectedItem="{Binding SelectedSecKdfIterations}"
+                                      HorizontalAlignment="Stretch" MinHeight="48" AutomationProperties.Name="Passagens do KDF">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="fieldLabel" Text="Paralelismo" />
+                            <ComboBox ItemsSource="{Binding SecKdfParallelismChoices}" SelectedItem="{Binding SelectedSecKdfParallelism}"
+                                      HorizontalAlignment="Stretch" MinHeight="48" AutomationProperties.Name="Threads do KDF">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:Choice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding SecMeasureText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding SecKdfMessage}" TextWrapping="Wrap" Classes="muted" FontSize="13" />
+                        <WrapPanel>
+                            <Button Classes="tonal" Content="Medir o tempo" Margin="0,0,8,8" Command="{Binding MeasureKdfCommand}"
+                                    AutomationProperties.Name="Medir o tempo de desbloqueio" />
+                            <Button Classes="tonal" Content="Padrão do app" Margin="0,0,8,8" Command="{Binding ResetKdfDefaultsCommand}"
+                                    AutomationProperties.Name="Voltar ao padrão do app" />
+                            <Button Classes="tonal accent" Content="Aplicar" Margin="0,0,8,8" Command="{Binding ApplyKdfCommand}"
+                                    AutomationProperties.Name="Aplicar a criptografia" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,16 @@
+:root { color-scheme: light dark; --bg: #fff; --fg: #1b1b2a; --muted: #5c5c70; --accent: #34308a; --accent-fg: #fff; --stroke: #d8d8e4; --row: #f3f3fa; }
+@media (prefers-color-scheme: dark) { :root { --bg: #17172a; --fg: #ececf6; --muted: #a2a2b8; --accent: #f5b83d; --accent-fg: #17172a; --stroke: #34344c; --row: #202038; } }
+* { box-sizing: border-box; }
+body { margin: 0; width: 340px; min-height: 120px; background: var(--bg); color: var(--fg); font: 14px system-ui, sans-serif; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--stroke); }
+#host { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+main { padding: 12px 16px 16px; display: grid; gap: 10px; }
+p { margin: 0; line-height: 1.4; }
+.muted { color: var(--muted); font-size: 12px; }
+.code { font: 700 28px ui-monospace, monospace; text-align: center; letter-spacing: 4px; }
+button { min-height: 40px; border: 0; border-radius: 8px; padding: 0 14px; background: var(--accent); color: var(--accent-fg); font: inherit; font-weight: 600; cursor: pointer; }
+button.tonal { background: var(--row); color: var(--fg); }
+.login { display: grid; gap: 6px; padding: 10px; border-radius: 8px; background: var(--row); }
+.login .title { font-weight: 600; overflow-wrap: anywhere; }
+.login .row { display: flex; gap: 8px; }
+.login .row button { flex: 1; }

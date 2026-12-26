@@ -1,0 +1,79 @@
+name: Relatar um erro
+description: Algo não funciona como esperado
+labels: ["bug", "triagem"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por relatar! **Vulnerabilidade de segurança?** Não use este formulário: siga o arquivo SECURITY.md do repositório (aba Security).
+        **Nunca** cole senhas, arquivos-chave, tokens ou bancos `.kdbx` reais.
+  - type: dropdown
+    id: plataforma
+    attributes:
+      label: Plataforma
+      options: [Linux, Windows, Android]
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão
+      description: Aparece em Configurações (por exemplo, "Kavra 1.0.0 · build abc1234").
+    validations:
+      required: true
+  - type: dropdown
+    id: instalacao
+    attributes:
+      label: Como instalou
+      options:
+        - Instalador do Windows
+        - Linux - tar.gz com instalador gráfico
+        - Linux - pacote .deb
+        - Linux - pacote .rpm
+        - Linux - pacote do Arch
+        - Android - compilado do código-fonte
+        - Compilado do código-fonte (computador)
+    validations:
+      required: true
+  - type: input
+    id: sistema
+    attributes:
+      label: Sistema e versão
+      description: Por exemplo, "Ubuntu 24.04 (Wayland)", "Windows 11 23H2", "Android 15, modelo do aparelho".
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos para reproduzir
+      placeholder: |
+        1. Abrir um banco de teste...
+        2. Tocar em...
+        3. Ver o erro
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que você esperava
+    validations:
+      required: true
+  - type: textarea
+    id: aconteceu
+    attributes:
+      label: O que aconteceu
+      description: Se puder, inclua uma captura de tela **sem dados reais**.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Mensagens ou logs (opcional)
+      render: text
+  - type: checkboxes
+    id: seguranca
+    attributes:
+      label: Confirmações
+      options:
+        - label: Não incluí senhas, arquivos-chave, tokens nem conteúdo de bancos reais.
+          required: true
+        - label: Procurei antes uma issue igual a esta.
+          required: true

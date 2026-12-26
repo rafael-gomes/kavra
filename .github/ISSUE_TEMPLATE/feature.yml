@@ -1,0 +1,36 @@
+name: Sugerir um recurso
+description: Uma ideia para melhorar o Kavra
+labels: ["melhoria", "triagem"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Que problema isso resolve?
+      description: Descreva a situação em que você sentiu falta, antes de falar da solução.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Como você imagina que funcione
+    validations:
+      required: true
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas consideradas
+  - type: dropdown
+    id: plataforma
+    attributes:
+      label: Plataformas envolvidas
+      multiple: true
+      options: [Linux, Windows, Android]
+  - type: checkboxes
+    id: regras
+    attributes:
+      label: Confirmações
+      options:
+        - label: Entendo que o Kavra não implementa criptografia própria (usa o KeePassLib e o Keystore).
+          required: true
+        - label: Procurei antes uma issue ou o roadmap com esta ideia.
+          required: true

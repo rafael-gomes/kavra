@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "Kavra",
+  "version": "1.0.0",
+  "description": "Preenche usuário, senha e código de verificação com os bancos abertos no aplicativo Kavra.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2b5oCljUVP0lH9HYzpuHkFjJ45qdZEE9kOx1Bs0q6iDM2CuYsHUYyTv3epdZ/6XTQTOpLkWMV64Dw6x1XIK34szJCG0ogHCwzIy2oCAFfP2cRxgINS2tzhX5I6lG0VYUrxwD19QWgZq8Ra4lQpD8K21dZEIC0FQu1R4wMPDc3HXvzWDbTHSeD7GJnx7BU5sq8p6PCR/q7SMtnn2HTrspeUccL056j4y58rTxgKziBHPTyV5Ek6RiMj8NC3VwOdW3TO3obpqNRQgF0K1woB7XubXLlW6u0+Ew9M6mxkmeWP9dJICJpoZROC676CSNDkCJeb0oaxO4puDpGwdY2lTCDQIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "action": {
+    "default_title": "Kavra",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icone-16.png",
+      "32": "icons/icone-32.png"
+    }
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+K"
+      },
+      "description": "Abrir o Kavra"
+    }
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "kavra@rafael.dev",
+      "strict_min_version": "128.0"
+    }
+  },
+  "icons": {
+    "16": "icons/icone-16.png",
+    "32": "icons/icone-32.png",
+    "48": "icons/icone-48.png",
+    "128": "icons/icone-128.png"
+  }
+}

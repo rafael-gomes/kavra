@@ -1,0 +1,84 @@
+<!-- Saúde dos bancos: senhas vazias, fracas, repetidas, vencidas e (sob pedido) vazadas. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Kavra.ViewModels"
+             xmlns:c="using:Kavra.Controls"
+             x:Class="Kavra.Views.HealthView"
+             x:DataType="vm:MainViewModel">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="4,8,16,4">
+            <Button Classes="icon" Command="{Binding CloseHealthCommand}" ToolTip.Tip="Fechar (Esc)" IsVisible="{Binding !ShowHealthPane}"
+                    AutomationProperties.Name="Fechar saúde dos bancos">
+                <PathIcon Data="{StaticResource IconClose}" />
+            </Button>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0">
+                <TextBlock Classes="title" Text="Saúde dos bancos" />
+                <TextBlock Classes="muted" FontSize="12" Text="{Binding HealthTitle}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Grid>
+
+        <ProgressBar DockPanel.Dock="Top" Margin="16,0" Minimum="0" Maximum="100" Value="{Binding BreachProgress}"
+                     IsVisible="{Binding IsBreachChecking}" />
+
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="8" Margin="16,8,16,32">
+
+                <TextBlock Classes="section" Text="RESUMO" />
+                <Border Classes="card" Padding="16,12">
+                    <TextBlock Text="{Binding HealthSummary}" TextWrapping="Wrap" />
+                </Border>
+
+                <!-- Vazamentos: desligado por padrão, só depois de o usuário aceitar o aviso -->
+                <TextBlock Classes="section" Text="SENHAS VAZADAS" Margin="0,8,0,0" IsVisible="{Binding BreachCheckAvailable}" />
+                <Border Classes="card" Padding="16,12" IsVisible="{Binding BreachCheckAvailable}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                   Text="Compara suas senhas com vazamentos conhecidos (Have I Been Pwned). Suas senhas nunca saem do aparelho." />
+
+                        <Button Classes="primary accent" Content="Verificar vazamentos" MinHeight="48" HorizontalAlignment="Stretch"
+                                Command="{Binding AskBreachCheckCommand}" IsVisible="{Binding ShowBreachStartButton}"
+                                AutomationProperties.Name="Verificar vazamentos" />
+
+                        <StackPanel Spacing="10" IsVisible="{Binding IsConfirmingBreachCheck}">
+                            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold"
+                                       Text="Isto usa a internet. Para cada senha, o app envia a api.pwnedpasswords.com apenas os 5 primeiros caracteres de um hash dela (junto com a sua conexão e o endereço IP, como em qualquer acesso). A senha e o hash completo ficam aqui. Quer continuar?" />
+                            <Button Classes="primary accent" Content="Continuar e verificar" MinHeight="48" HorizontalAlignment="Stretch"
+                                    Command="{Binding RunBreachCheckCommand}" AutomationProperties.Name="Continuar e verificar" />
+                            <Button Classes="tonal" Content="Cancelar" MinHeight="48" HorizontalAlignment="Stretch"
+                                    Command="{Binding CancelBreachCheckCommand}" AutomationProperties.Name="Cancelar a verificação" />
+                        </StackPanel>
+
+                        <TextBlock Text="Verificando…" IsVisible="{Binding IsBreachChecking}" />
+                        <TextBlock Text="{Binding BreachResult}" TextWrapping="Wrap" IsVisible="{Binding BreachResult, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <TextBlock Text="{Binding BreachError}" TextWrapping="Wrap" Foreground="{DynamicResource MkError}"
+                                   IsVisible="{Binding BreachError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Classes="section" Text="ENTRADAS COM PROBLEMAS" Margin="0,8,0,0" IsVisible="{Binding HealthHasIssues}" />
+                <Border Classes="card" Padding="8,4" IsVisible="{Binding HealthHasIssues}">
+                    <ItemsControl ItemsSource="{Binding HealthRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:HealthRow">
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent"
+                                        MinHeight="56" Padding="8,6" CornerRadius="12"
+                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenHealthEntryCommand}"
+                                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Entry.Title}">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                    <c:ItemIcon Entry="{Binding Entry}" Size="36" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock Text="{Binding Entry.Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding Entry.GroupPath}" />
+                                        <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding Problems}"
+                                                   Foreground="{DynamicResource MkError}" />
+                                    </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

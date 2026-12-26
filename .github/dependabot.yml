@@ -1,0 +1,12 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # Atenção: o Xamarin.AndroidX.Autofill 1.3.x quebra o build do Android (ver CLAUDE.md); confira o Android antes de aceitar.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly

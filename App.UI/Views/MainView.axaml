@@ -1,0 +1,299 @@
+<!--
+  Composição adaptativa (docs/ux.md):
+  - compacta (< 840): uma tela por vez — Bancos | Senhas | Detalhe | Desbloquear;
+  - expandida (≥ 840): Bancos · Senhas · Detalhe lado a lado; Desbloquear em diálogo.
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Kavra.ViewModels"
+             xmlns:views="using:Kavra.Views"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="640"
+             x:Class="Kavra.Views.MainView"
+             x:DataType="vm:MainViewModel"
+             Background="{DynamicResource MkBackground}"
+             TopLevel.AutoSafeAreaPadding="True">
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <!-- Atalhos no estilo do KeePassXC -->
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+O" Command="{Binding ShowOpenFormCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+N" Command="{Binding ShowCreateFormCommand}" />
+        <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding OpenSettingsCommand}" />
+        <KeyBinding Gesture="F2" Command="{Binding RenameCurrentGroupCommand}" />
+        <KeyBinding Gesture="Ctrl+L" Command="{Binding LockAllCommand}" />
+        <KeyBinding Gesture="Ctrl+B" Command="{Binding CopySelectedUserNameCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+C" Command="{Binding CopySelectedPasswordCommand}" />
+        <KeyBinding Gesture="Ctrl+N" Command="{Binding NewEntryCommand}" />
+        <KeyBinding Gesture="Ctrl+E" Command="{Binding EditSelectedCommand}" />
+        <KeyBinding Gesture="Escape" Command="{Binding BackCommand}" />
+    </UserControl.KeyBindings>
+
+    <!-- Margem inferior = altura do teclado virtual (ver MainView.axaml.cs) -->
+    <Panel x:Name="Root" Classes.compact="{Binding IsExpanded}">
+        <!-- Navegação por abas (etapa 4): barra embaixo no celular, trilho à esquerda no desktop.
+             As telas de cada aba e as páginas de antes ficam no painel central. -->
+        <DockPanel>
+            <!-- Celular: Senhas · Códigos · Gerador · Bancos · Ajustes -->
+            <Border DockPanel.Dock="Bottom" IsVisible="{Binding ShowTabBar}" Background="{DynamicResource MkSurface}"
+                    BorderBrush="{DynamicResource MkStroke}" BorderThickness="0,1,0,0" Padding="4,6,4,4">
+                <ItemsControl ItemsSource="{Binding MobileTabs}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TabItem">
+                            <Button Classes="tab" Classes.selected="{Binding IsSelected}"
+                                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectTabCommand}"
+                                    CommandParameter="{Binding Tab}" AutomationProperties.Name="{Binding Label}">
+                                <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                    <Border Classes="pill" HorizontalAlignment="Center">
+                                        <PathIcon Data="{Binding Icon}" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Label}" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
+            <!-- Desktop: trilho com as abas e "Bloquear" embaixo -->
+            <Border DockPanel.Dock="Left" IsVisible="{Binding ShowNavRail}" Width="92" Background="{DynamicResource MkSurface}"
+                    BorderBrush="{DynamicResource MkStroke}" BorderThickness="0,0,1,0" Padding="0,12">
+                <DockPanel>
+                    <Button DockPanel.Dock="Bottom" Classes="tab" Command="{Binding LockAllCommand}"
+                            ToolTip.Tip="Bloquear tudo (Ctrl+L)" AutomationProperties.Name="Bloquear tudo">
+                        <StackPanel Spacing="4" HorizontalAlignment="Center">
+                            <Border Classes="pill" HorizontalAlignment="Center">
+                                <PathIcon Data="{StaticResource IconLock}" />
+                            </Border>
+                            <TextBlock Text="Bloquear" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <ItemsControl ItemsSource="{Binding DesktopTabs}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TabItem">
+                                <Button Classes="tab" Classes.selected="{Binding IsSelected}" Margin="0,0,0,6"
+                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectTabCommand}"
+                                        CommandParameter="{Binding Tab}" AutomationProperties.Name="{Binding Label}">
+                                    <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                        <Border Classes="pill" HorizontalAlignment="Center">
+                                            <PathIcon Data="{Binding Icon}" />
+                                        </Border>
+                                        <TextBlock Text="{Binding Label}" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </Border>
+
+        <Panel>
+        <!-- ===== Compacta: uma tela por vez ===== -->
+        <views:CodesView Classes="tabPage" IsVisible="{Binding ShowCodesPage}" Background="{DynamicResource MkBackground}" />
+        <views:GeneratorView Classes="tabPage" IsVisible="{Binding ShowGeneratorPage}" Background="{DynamicResource MkBackground}" />
+        <views:VaultsView Classes="tabPage" IsVisible="{Binding ShowVaultsPage}" />
+        <views:EntriesView Classes="tabPage" IsVisible="{Binding ShowEntriesPage}" />
+        <views:EntryDetailView Classes="push" IsVisible="{Binding ShowDetailPage}" Background="{DynamicResource MkBackground}" />
+        <views:SettingsView Classes="tabPage" IsVisible="{Binding ShowSettingsPage}" Background="{DynamicResource MkBackground}" />
+        <views:EntryEditView Classes="push" IsVisible="{Binding ShowEditPage}" Background="{DynamicResource MkBackground}" />
+        <views:GroupPickerView Classes="push" IsVisible="{Binding ShowGroupPickerPage}" Background="{DynamicResource MkBackground}" />
+        <views:VaultSecurityView Classes="push" IsVisible="{Binding ShowVaultSecurityPage}" Background="{DynamicResource MkBackground}" />
+        <views:HealthView Classes="push" IsVisible="{Binding ShowHealthPage}" Background="{DynamicResource MkBackground}" />
+        <views:PasswordLettersView Classes="push" IsVisible="{Binding ShowLettersPage}" Background="{DynamicResource MkBackground}" />
+        <views:IconPickerView Classes="push" IsVisible="{Binding ShowIconPickerPage}" Background="{DynamicResource MkBackground}" />
+        <views:ImportOtpView Classes="push" IsVisible="{Binding ShowImportPage}" Background="{DynamicResource MkBackground}" />
+        <views:RecycleBinView Classes="push" IsVisible="{Binding ShowRecycleBinPage}" Background="{DynamicResource MkBackground}" />
+        <views:UnlockView Classes="push" IsVisible="{Binding ShowUnlockPage}" Background="{DynamicResource MkBackground}" />
+        <views:DropboxBrowserView Classes="push" IsVisible="{Binding ShowDropboxBrowserPage}" Background="{DynamicResource MkBackground}" />
+
+        <!-- ===== Expandida sem bancos: tela inicial centralizada ===== -->
+        <Border IsVisible="{Binding ShowExpandedHome}" MaxWidth="560" Margin="24"
+                HorizontalAlignment="Center" VerticalAlignment="Stretch">
+            <views:VaultsView />
+        </Border>
+
+        <!-- ===== Expandida, aba Senhas: lista e detalhe (as pastas ficam no modo Pastas da lista) ===== -->
+        <Grid IsVisible="{Binding ShowExpandedPanes}" ColumnDefinitions="420,*">
+            <views:EntriesView Grid.Column="0" />
+            <Border Grid.Column="1" Background="{DynamicResource MkSurface}"
+                    BorderThickness="1,0,0,0" BorderBrush="{DynamicResource MkStroke}">
+                <Panel>
+                    <views:EntryDetailView />
+                    <views:EntryEditView IsVisible="{Binding ShowEditPane}" Background="{DynamicResource MkSurface}" />
+                </Panel>
+            </Border>
+        </Grid>
+
+        <!-- ===== Expandida: abas que ocupam a área toda (conteúdo centralizado) ===== -->
+        <Border IsVisible="{Binding ShowCodesPane}" Width="720" HorizontalAlignment="Center">
+            <views:CodesView />
+        </Border>
+        <Border IsVisible="{Binding ShowGeneratorPane}" Width="720" HorizontalAlignment="Center">
+            <views:GeneratorView />
+        </Border>
+        <Border IsVisible="{Binding ShowHealthPane}" Width="720" HorizontalAlignment="Center">
+            <views:HealthView />
+        </Border>
+        <Border IsVisible="{Binding ShowVaultsPane}" Width="720" HorizontalAlignment="Center">
+            <views:VaultsView />
+        </Border>
+        <Border IsVisible="{Binding ShowSettingsPane}" Width="720" HorizontalAlignment="Center">
+            <views:SettingsView />
+        </Border>
+        </Panel>
+        </DockPanel>
+
+        <!-- Desbloquear como diálogo (expandida) -->
+        <Border Classes="dialog" IsVisible="{Binding ShowUnlockDialog}" Background="{DynamicResource MkScrim}">
+            <Border Classes="card" Width="520" MaxHeight="720" Margin="24" BoxShadow="0 8 32 0 #40000000"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+                <Panel Height="640">
+                    <views:UnlockView IsVisible="{Binding ShowUnlockDialogForm}" />
+                    <views:DropboxBrowserView IsVisible="{Binding ShowDropboxBrowserInDialog}" />
+                </Panel>
+            </Border>
+        </Border>
+
+        <!-- Configurações como diálogo (expandida) -->
+        <Border Classes="dialog" IsVisible="{Binding ShowSettingsDialog}" Background="{DynamicResource MkScrim}">
+            <Border Classes="card" Width="520" MaxHeight="720" Margin="24" BoxShadow="0 8 32 0 #40000000"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+                <views:SettingsView />
+            </Border>
+        </Border>
+
+        <!-- Senha e criptografia como diálogo (expandida) -->
+        <Border Classes="dialog" IsVisible="{Binding ShowVaultSecurityDialog}" Background="{DynamicResource MkScrim}">
+            <Border Classes="card" Width="560" MaxHeight="760" Margin="24" BoxShadow="0 8 32 0 #40000000"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+                <views:VaultSecurityView />
+            </Border>
+        </Border>
+
+        <!-- Saúde dos bancos como diálogo (expandida) -->
+        <Border Classes="dialog" IsVisible="{Binding ShowHealthDialog}" Background="{DynamicResource MkScrim}">
+            <Border Classes="card" Width="560" MaxHeight="760" Margin="24" BoxShadow="0 8 32 0 #40000000"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+                <views:HealthView />
+            </Border>
+        </Border>
+
+        <!-- Escolher ícone como diálogo (expandida) -->
+        <Border Classes="dialog" IsVisible="{Binding ShowIconPickerDialog}" Background="{DynamicResource MkScrim}">
+            <Border Classes="card" Width="600" MaxHeight="780" Margin="24" BoxShadow="0 8 32 0 #40000000"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+                <views:IconPickerView />
+            </Border>
+        </Border>
+
+        <!-- Letra por letra como diálogo (expandida) -->
+        <Border Classes="dialog" IsVisible="{Binding ShowLettersDialog}" Background="{DynamicResource MkScrim}">
+            <Border Classes="card" Width="640" MaxHeight="760" Margin="24" BoxShadow="0 8 32 0 #40000000"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+                <views:PasswordLettersView />
+            </Border>
+        </Border>
+
+        <!-- Importar contas de verificação como diálogo (expandida) -->
+        <Border Classes="dialog" IsVisible="{Binding ShowImportDialog}" Background="{DynamicResource MkScrim}">
+            <Border Classes="card" Width="560" MaxHeight="760" Margin="24" BoxShadow="0 8 32 0 #40000000"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+                <views:ImportOtpView />
+            </Border>
+        </Border>
+
+        <!-- Lixeira como diálogo (expandida) -->
+        <Border Classes="dialog" IsVisible="{Binding ShowRecycleBinDialog}" Background="{DynamicResource MkScrim}">
+            <Border Classes="card" Width="600" MaxHeight="760" Margin="24" BoxShadow="0 8 32 0 #40000000"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+                <views:RecycleBinView Height="640" />
+            </Border>
+        </Border>
+
+        <!-- Seletor de grupo como diálogo (expandida) -->
+        <Border Classes="dialog" IsVisible="{Binding ShowGroupPickerDialog}" Background="{DynamicResource MkScrim}">
+            <Border Classes="card" Width="520" MaxHeight="720" Margin="24" BoxShadow="0 8 32 0 #40000000"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+                <views:GroupPickerView Height="560" />
+            </Border>
+        </Border>
+
+        <!-- Renomear banco (celular e desktop): só o nome mostrado no app -->
+        <Border Classes="dialog" IsVisible="{Binding IsRenamingVault}" Background="{DynamicResource MkScrim}">
+            <Border Classes="card" MaxWidth="440" Margin="24" Padding="24" BoxShadow="0 8 32 0 #40000000"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Center">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Renomear banco" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Classes="muted" TextWrapping="Wrap"
+                               Text="Muda só o nome mostrado no Kavra. O arquivo do banco não é alterado." />
+                    <TextBox x:Name="VaultRenameBox" Text="{Binding VaultRenameDraft}" MinHeight="48" VerticalContentAlignment="Center"
+                             MaxLength="80" TextInputOptions.ShowSuggestions="False"
+                             AutomationProperties.Name="Nome do banco">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding CommitRenameVaultCommand}" />
+                            <KeyBinding Gesture="Escape" Command="{Binding CancelRenameVaultCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <TextBlock Text="{Binding VaultRenameError}" Foreground="{DynamicResource MkError}" TextWrapping="Wrap"
+                               IsVisible="{Binding VaultRenameError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <Button Content="Cancelar" Classes="tonal" Command="{Binding CancelRenameVaultCommand}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="48" />
+                        <Button Grid.Column="1" Classes="primary accent" Content="Salvar" Command="{Binding CommitRenameVaultCommand}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="48"
+                                AutomationProperties.Name="Salvar nome do banco" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- Pedido de pareamento da extensão do navegador (por cima de tudo) -->
+        <Border Classes="dialog" IsVisible="{Binding IsPairingRequestVisible}" Background="{DynamicResource MkScrim}">
+            <Border Classes="card" Width="440" Margin="24" Padding="24" BoxShadow="0 8 32 0 #40000000"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Permitir esta extensão?" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock TextWrapping="Wrap">
+                        <Run Text="A extensão " /><Run Text="{Binding PairingClientName}" FontWeight="SemiBold" /><Run Text=" quer pedir contas ao Kavra." />
+                    </TextBlock>
+                    <TextBlock Text="Confira se este código é o mesmo que a extensão mostra:" TextWrapping="Wrap" Classes="muted" />
+                    <TextBlock Text="{Binding PairingCode}" FontSize="32" FontWeight="Bold" HorizontalAlignment="Center"
+                               FontFamily="{StaticResource MkSecretFont}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <Button Content="Recusar" Classes="tonal" Command="{Binding DenyPairingCommand}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="48" />
+                        <Button Grid.Column="1" Classes="primary" Content="Permitir" Command="{Binding ApprovePairingCommand}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="48" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- Trabalho em andamento (copiar, mover, lixeira): fica até terminar, no lugar do snackbar -->
+        <Border Classes="snackbar" IsVisible="{Binding IsWorking}" Background="{DynamicResource MkSnackbarBg}"
+                CornerRadius="8" Padding="16,14" Margin="16,0,16,140" MaxWidth="560"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom" BoxShadow="0 4 16 0 #40000000">
+            <StackPanel Spacing="10">
+                <TextBlock Text="{Binding WorkingMessage}" Foreground="{DynamicResource MkSnackbarText}" TextWrapping="Wrap" />
+                <ProgressBar IsIndeterminate="True" MinWidth="200" Height="4" Foreground="{DynamicResource MkSnackbarText}"
+                             Background="#40808080" />
+            </StackPanel>
+        </Border>
+
+        <!-- Snackbar: confirmação imediata (some em 4 s), acima da barra de ação inferior -->
+        <Border Classes="snackbar" IsVisible="{Binding IsSnackbarVisible}" Background="{DynamicResource MkSnackbarBg}"
+                CornerRadius="8" Padding="16,14" Margin="16,0,16,140" MaxWidth="560"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom" BoxShadow="0 4 16 0 #40000000">
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource MkSnackbarText}"
+                       TextWrapping="Wrap" />
+        </Border>
+    </Panel>
+</UserControl>

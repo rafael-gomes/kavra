@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Vault.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Toda a criptografia (AES/ChaCha20, Argon2, HMAC) vem do KeePassLib. Nada de cripto própria aqui. -->
+    <PackageReference Include="KeePassLib.Standard" />
+    <!-- Só decodifica a imagem do QR code (não é criptografia) -->
+    <PackageReference Include="ZXing.Net" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Vault.Storage\Vault.Storage.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vault.Core.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,78 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <!-- Android 8+: mínimo do serviço de autofill. Biometria exige Android 11+ (verificado em tempo de execução). -->
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Kavra.Android</RootNamespace>
+    <ApplicationId>dev.rafael.kavra</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+  </PropertyGroup>
+
+  <!-- SDK e JDK instalados na pasta do usuário (sem sudo). Variáveis/argumentos explícitos têm prioridade. -->
+  <PropertyGroup>
+    <AndroidSdkDirectory Condition="'$(AndroidSdkDirectory)' == '' and '$(ANDROID_HOME)' == '' and Exists('$(HOME)/Android/Sdk')">$(HOME)/Android/Sdk</AndroidSdkDirectory>
+    <JavaSdkDirectory Condition="'$(JavaSdkDirectory)' == '' and '$(JAVA_HOME)' == '' and Exists('$(HOME)/.local/share/java/jdk-21')">$(HOME)/.local/share/java/jdk-21</JavaSdkDirectory>
+  </PropertyGroup>
+
+  <!--
+    Assinatura do APK de Release com a chave própria do Kavra (fica FORA do repositório, em ~/.config/kavra-assinatura:
+    kavra-release.jks + senha.txt). Sem ela, o Release cai na chave de depuração. Debug sempre usa a chave de depuração.
+    FAÇA CÓPIA DESSA PASTA: sem a mesma chave não dá para atualizar um app já instalado (só desinstalando e perdendo os dados).
+  -->
+  <PropertyGroup>
+    <KavraSigningDir Condition="'$(KavraSigningDir)' == ''">$(HOME)/.config/kavra-assinatura</KavraSigningDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and Exists('$(KavraSigningDir)/kavra-release.jks') and Exists('$(KavraSigningDir)/senha.txt')">
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <AndroidSigningKeyStore>$(KavraSigningDir)/kavra-release.jks</AndroidSigningKeyStore>
+    <AndroidSigningStorePass>file:$(KavraSigningDir)/senha.txt</AndroidSigningStorePass>
+    <AndroidSigningKeyAlias>kavra</AndroidSigningKeyAlias>
+    <AndroidSigningKeyPass>file:$(KavraSigningDir)/senha.txt</AndroidSigningKeyPass>
+  </PropertyGroup>
+
+  <!--
+    Dropbox no Android. Com DropboxAndroidRedirect=true (em secrets.props) o app usa o redirect
+    db-<APP_KEY>://oauth2redirect, que precisa estar cadastrado no console do Dropbox; senão usa o
+    fluxo "colar código", que funciona sem cadastro.
+  -->
+  <Import Project="..\secrets.props" Condition="Exists('..\secrets.props')" />
+  <PropertyGroup>
+    <DropboxAppKey Condition="'$(DropboxAppKey)' == ''">$(KAVRA_DROPBOX_APP_KEY)</DropboxAppKey>
+    <DropboxAppKey Condition="'$(DropboxAppKey)' == ''">$(MEUKEEPASS_DROPBOX_APP_KEY)</DropboxAppKey>
+    <DropboxAndroidRedirect Condition="'$(DropboxAndroidRedirect)' != 'true' or '$(DropboxAppKey)' == ''">false</DropboxAndroidRedirect>
+    <_DropboxScheme Condition="'$(DropboxAndroidRedirect)' == 'true'">db-$(DropboxAppKey.ToLowerInvariant())</_DropboxScheme>
+    <_DropboxScheme Condition="'$(DropboxAndroidRedirect)' != 'true'">kavra-dropbox-desativado</_DropboxScheme>
+  </PropertyGroup>
+  <Target Name="GenerateDropboxBuildConfig" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_DropboxBuildConfigFile>$(IntermediateOutputPath)DropboxBuildConfig.g.cs</_DropboxBuildConfigFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_DropboxBuildConfigFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="// Gerado na compilação a partir de secrets.props. Não editar.;namespace Kavra.Android%3B;internal static class DropboxBuildConfig;{;    public const string RedirectScheme = &quot;$(_DropboxScheme)&quot;%3B;    public const bool RedirectEnabled = $(DropboxAndroidRedirect.ToLowerInvariant())%3B;}" />
+    <ItemGroup>
+      <Compile Include="$(_DropboxBuildConfigFile)" />
+      <FileWrites Include="$(_DropboxBuildConfigFile)" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <AndroidResource Include="Icon.png">
+      <Link>Resources\drawable\Icon.png</Link>
+    </AndroidResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" />
+    <PackageReference Include="Xamarin.AndroidX.Autofill" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\App.UI\App.UI.csproj" />
+  </ItemGroup>
+</Project>

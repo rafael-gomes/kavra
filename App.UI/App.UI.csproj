@@ -1,0 +1,38 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!-- App key do Dropbox embutido na compilação: secrets.props ou variável KAVRA_DROPBOX_APP_KEY. -->
+  <Import Project="..\secrets.props" Condition="Exists('..\secrets.props')" />
+  <PropertyGroup>
+    <DropboxAppKey Condition="'$(DropboxAppKey)' == ''">$(KAVRA_DROPBOX_APP_KEY)</DropboxAppKey>
+    <DropboxAppKey Condition="'$(DropboxAppKey)' == ''">$(MEUKEEPASS_DROPBOX_APP_KEY)</DropboxAppKey>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="DropboxAppKey" Value="$(DropboxAppKey)" Condition="'$(DropboxAppKey)' != ''" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Kavra</RootNamespace>
+    <AssemblyName>Kavra.UI</AssemblyName>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
+      <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
+      <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Vault.Core\Vault.Core.csproj" />
+    <ProjectReference Include="..\Vault.Storage\Vault.Storage.csproj" />
+  </ItemGroup>
+</Project>

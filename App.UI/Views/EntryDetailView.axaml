@@ -1,0 +1,380 @@
+<!-- Detalhe da entrada: cada campo em um cartão com suas ações. A senha só é lida quando pedida. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Kavra.ViewModels"
+             xmlns:local="using:Kavra"
+             xmlns:core="using:Vault.Core"
+             xmlns:c="using:Kavra.Controls"
+             x:Class="Kavra.Views.EntryDetailView"
+             x:DataType="vm:MainViewModel">
+    <Panel>
+        <!-- Nada selecionado (só no layout expandido) -->
+        <StackPanel IsVisible="{Binding !HasDetail}" Spacing="8" Margin="24"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+            <PathIcon Data="{StaticResource IconKey}" Width="40" Height="40"
+                      Foreground="{DynamicResource MkMutedText}" />
+            <TextBlock Classes="muted" Text="Selecione uma entrada" TextAlignment="Center" />
+        </StackPanel>
+
+        <DockPanel IsVisible="{Binding HasDetail}">
+            <!-- Cabeçalho: ícone, título (quebra, nunca é coberto) e caminho; mover/editar como ícones.
+                 Abaixo, a faixa de ações rápidas (padrão B2): Usuário · Senha · Código · Site. -->
+            <StackPanel DockPanel.Dock="Top" Margin="4,8,8,0" Spacing="10">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">
+                    <Button Classes="icon" Command="{Binding BackCommand}" IsVisible="{Binding !IsExpanded}"
+                            ToolTip.Tip="Voltar" AutomationProperties.Name="Voltar">
+                        <PathIcon Data="{StaticResource IconArrowBack}" />
+                    </Button>
+                    <c:ItemIcon Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Size="52"
+                                Entry="{Binding SelectedEntry}" />
+                    <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Classes="title" Text="{Binding SelectedEntry.Title}" TextWrapping="Wrap" />
+                        <TextBlock Classes="muted" FontSize="12.5" Text="{Binding DetailGroupPath}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <!-- Nome acessível sem "Copiar" no começo: esse prefixo liga o ✓ automático dos botões de copiar campo. -->
+                    <Button Grid.Column="3" Classes="icon" Command="{Binding CopySelectedEntryToCommand}" VerticalAlignment="Top"
+                            ToolTip.Tip="Fazer uma cópia em outra pasta ou banco" AutomationProperties.Name="Fazer cópia da entrada">
+                        <PathIcon Data="{StaticResource IconContentCopy}" />
+                    </Button>
+                    <Button Grid.Column="4" Classes="icon" Command="{Binding MoveSelectedEntryCommand}" VerticalAlignment="Top"
+                            ToolTip.Tip="Mover para outra pasta ou banco" AutomationProperties.Name="Mover entrada">
+                        <PathIcon Data="{StaticResource IconMove}" />
+                    </Button>
+                    <Button Grid.Column="5" Classes="icon" Command="{Binding EditSelectedCommand}" VerticalAlignment="Top"
+                            ToolTip.Tip="Editar entrada (Ctrl+E)" AutomationProperties.Name="Editar entrada">
+                        <PathIcon Data="{StaticResource IconEdit}" />
+                    </Button>
+                </Grid>
+
+                <!-- Celular: 2 a 4 botões iguais, ícone sobre o texto (os ausentes não ocupam lugar) -->
+                <UniformGrid Rows="1" ColumnSpacing="8" Margin="12,0,4,4" IsVisible="{Binding !IsExpanded}">
+                    <Button Classes="quick" Command="{Binding CopySelectedUserNameCommand}" AutomationProperties.Name="Copiar usuário">
+                        <StackPanel Spacing="3" HorizontalAlignment="Center">
+                            <PathIcon Data="{StaticResource IconPerson}" HorizontalAlignment="Center" />
+                            <TextBlock Text="Usuário" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="quick main" Command="{Binding CopySelectedPasswordCommand}" AutomationProperties.Name="Copiar senha">
+                        <StackPanel Spacing="3" HorizontalAlignment="Center">
+                            <PathIcon Data="{StaticResource IconKey}" HorizontalAlignment="Center" />
+                            <TextBlock Text="Senha" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="quick" Command="{Binding CopyTotpCommand}" IsVisible="{Binding DetailHasTotp}"
+                            AutomationProperties.Name="Copiar código">
+                        <StackPanel Spacing="3" HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding TotpDisplay}" FontFamily="{StaticResource MkSecretFont}" FontSize="14"
+                                       HorizontalAlignment="Center" />
+                            <ProgressBar Minimum="0" Maximum="1" Value="{Binding TotpProgress}" Height="3" MinWidth="0" Width="56" />
+                            <TextBlock Text="Código" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="quick" Command="{Binding OpenSelectedUrlCommand}" IsVisible="{Binding DetailHasUrl}"
+                            AutomationProperties.Name="Abrir site">
+                        <StackPanel Spacing="3" HorizontalAlignment="Center">
+                            <PathIcon Data="{StaticResource IconOpenInNew}" HorizontalAlignment="Center" />
+                            <TextBlock Text="Site" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+
+                <!-- Desktop: botões em linha, com texto -->
+                <WrapPanel Margin="12,0,4,4" ItemSpacing="8" LineSpacing="8" IsVisible="{Binding IsExpanded}">
+                    <Button Classes="tonal" Command="{Binding CopySelectedUserNameCommand}" ToolTip.Tip="Ctrl+B"
+                            AutomationProperties.Name="Copiar usuário">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{StaticResource IconPerson}" Width="18" Height="18" />
+                            <TextBlock Text="Copiar usuário" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="primary accent" Command="{Binding CopySelectedPasswordCommand}" ToolTip.Tip="Ctrl+Shift+C"
+                            AutomationProperties.Name="Copiar senha" Padding="14,0">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{StaticResource IconKey}" Width="18" Height="18" />
+                            <TextBlock Text="Copiar senha" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="tonal" Command="{Binding CopyTotpCommand}" IsVisible="{Binding DetailHasTotp}"
+                            AutomationProperties.Name="Copiar código">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding TotpDisplay}" FontFamily="{StaticResource MkSecretFont}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding TotpSecondsText}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="tonal" Command="{Binding OpenSelectedUrlCommand}" IsVisible="{Binding DetailHasUrl}"
+                            AutomationProperties.Name="Abrir site">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{StaticResource IconOpenInNew}" Width="18" Height="18" />
+                            <TextBlock Text="Abrir site" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="tonal" Content="Digitar" Command="{Binding AutoTypeSelectedCommand}"
+                            IsVisible="{Binding AutoTypeAvailable}"
+                            ToolTip.Tip="Auto-type: digita usuário e senha na janela que estiver em foco depois da contagem"
+                            AutomationProperties.Name="Digitar usuário e senha em outra janela" />
+                </WrapPanel>
+            </StackPanel>
+
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="12" Margin="16,16,16,24">
+                    <!-- Grupo, validade e tags -->
+                    <StackPanel Spacing="6">
+                        <TextBlock IsVisible="{Binding DetailHasExpiry}" Text="{Binding DetailExpiryText}" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" Classes.warn="{Binding DetailExpiryWarn}">
+                            <TextBlock.Styles>
+                                <Style Selector="TextBlock.warn">
+                                    <Setter Property="Foreground" Value="{DynamicResource MkError}" />
+                                </Style>
+                            </TextBlock.Styles>
+                        </TextBlock>
+                        <ItemsControl ItemsSource="{Binding DetailTags}" IsVisible="{Binding DetailHasTags}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Border Classes="badge" Margin="0,0,6,6" Padding="10,4"
+                                            Background="{DynamicResource MkSelected}">
+                                        <TextBlock Text="{Binding}" FontSize="13" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- Usuário -->
+                    <Border Classes="card" Padding="16,8,4,8" IsVisible="{Binding DetailHasUserName}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Classes="fieldLabel" Text="Usuário" />
+                                <SelectableTextBlock Text="{Binding SelectedEntry.UserName}" TextWrapping="Wrap" FontSize="15" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="icon" ToolTip.Tip="Copiar usuário (Ctrl+B)"
+                                    AutomationProperties.Name="Copiar usuário"
+                                    Command="{Binding CopySelectedUserNameCommand}">
+                                <PathIcon Data="{StaticResource IconContentCopy}" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Senha -->
+                    <Border Classes="card" Padding="16,8,4,8">
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Classes="fieldLabel" Text="Senha" />
+                                <c:SecretText x:Name="DetailPasswordText" Secret="{Binding DetailPassword}" Colorize="{Binding IsPasswordRevealed}"
+                                              TextWrapping="Wrap" FontSize="16" LetterSpacing="0.5" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="icon" Command="{Binding ToggleRevealPasswordCommand}"
+                                    ToolTip.Tip="Mostrar/ocultar" AutomationProperties.Name="Mostrar ou ocultar senha">
+                                <Panel>
+                                    <PathIcon Data="{StaticResource IconVisibility}" IsVisible="{Binding !IsPasswordRevealed}" />
+                                    <PathIcon Data="{StaticResource IconVisibilityOff}" IsVisible="{Binding IsPasswordRevealed}" />
+                                </Panel>
+                            </Button>
+                            <Button Grid.Column="2" Classes="icon" ToolTip.Tip="Letra por letra (para digitar em outro aparelho)"
+                                    AutomationProperties.Name="Ver a senha letra por letra"
+                                    Command="{Binding OpenLettersCommand}">
+                                <PathIcon Data="{StaticResource IconAbc}" />
+                            </Button>
+                            <Button Grid.Column="3" Classes="icon" ToolTip.Tip="Copiar senha (Ctrl+Shift+C)"
+                                    AutomationProperties.Name="Copiar senha"
+                                    Command="{Binding CopySelectedPasswordCommand}">
+                                <PathIcon Data="{StaticResource IconContentCopy}" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Site -->
+                    <Border Classes="card" Padding="16,8,4,8" IsVisible="{Binding DetailHasUrl}">
+                        <Grid ColumnDefinitions="*,Auto,Auto">
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Classes="fieldLabel" Text="Site" />
+                                <SelectableTextBlock Text="{Binding SelectedEntry.Url}" TextWrapping="Wrap" FontSize="15" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="icon" Command="{Binding OpenSelectedUrlCommand}"
+                                    ToolTip.Tip="Abrir no navegador" AutomationProperties.Name="Abrir site">
+                                <PathIcon Data="{StaticResource IconOpenInNew}" />
+                            </Button>
+                            <Button Grid.Column="2" Classes="icon" Command="{Binding CopySelectedUrlCommand}"
+                                    ToolTip.Tip="Copiar endereço" AutomationProperties.Name="Copiar endereço">
+                                <PathIcon Data="{StaticResource IconContentCopy}" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Código de uso único (TOTP): renova a cada período -->
+                    <Border Classes="card" Padding="16,12,4,12" IsVisible="{Binding DetailHasTotp}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="4" VerticalAlignment="Center">
+                                <TextBlock Classes="fieldLabel" Text="Código de verificação (TOTP)" />
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <SelectableTextBlock Text="{Binding TotpDisplay}" FontSize="28" FontWeight="SemiBold"
+                                                         FontFamily="{StaticResource MkSecretFont}" />
+                                    <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Bottom"
+                                               Classes="muted" Text="{Binding TotpSecondsText}" />
+                                </Grid>
+                                <ProgressBar Minimum="0" Maximum="1" Value="{Binding TotpProgress}" Height="4" Margin="0,4,12,0" />
+                                <TextBlock Text="{Binding TotpError}" Foreground="{DynamicResource MkError}" TextWrapping="Wrap"
+                                           IsVisible="{Binding TotpError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="icon" Command="{Binding CopyTotpCommand}"
+                                    ToolTip.Tip="Copiar código" AutomationProperties.Name="Copiar código TOTP">
+                                <PathIcon Data="{StaticResource IconContentCopy}" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Código por contador (HOTP): só muda quando o usuário pede -->
+                    <Border Classes="card" Padding="16,12,4,12" IsVisible="{Binding DetailIsHotp}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Classes="fieldLabel" Text="Código por contador (HOTP)" />
+                                <SelectableTextBlock Text="{Binding HotpDisplay}" FontSize="28" FontWeight="SemiBold" FontFamily="{StaticResource MkSecretFont}"
+                                                     IsVisible="{Binding HotpDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,0,12,0" Text="{Binding HotpInfo}"
+                                           IsVisible="{Binding HotpInfo, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <Button Classes="tonal" Content="Gerar próximo código" MinHeight="48" HorizontalAlignment="Left"
+                                        Command="{Binding GenerateNextHotpCommand}" AutomationProperties.Name="Gerar próximo código HOTP" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" Command="{Binding CopyHotpCommand}"
+                                    IsVisible="{Binding HotpDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                    ToolTip.Tip="Copiar código" AutomationProperties.Name="Copiar código HOTP">
+                                <PathIcon Data="{StaticResource IconContentCopy}" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Campos personalizados -->
+                    <ItemsControl ItemsSource="{Binding DetailCustomFields}" IsVisible="{Binding DetailHasCustomFields}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="12" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CustomFieldItem">
+                                <Border Classes="card" Padding="16,8,4,8">
+                                    <Grid ColumnDefinitions="*,Auto,Auto">
+                                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="fieldLabel" Text="{Binding Name}" />
+                                            <SelectableTextBlock Text="{Binding Display}" TextWrapping="Wrap" FontSize="15"
+                                                                 IsVisible="{Binding !IsProtected}" />
+                                            <c:SecretText Secret="{Binding Display}" Colorize="{Binding IsRevealed}" TextWrapping="Wrap"
+                                                          FontSize="15" LetterSpacing="0.5" IsVisible="{Binding IsProtected}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="icon" IsVisible="{Binding IsProtected}"
+                                                ToolTip.Tip="Mostrar/ocultar" AutomationProperties.Name="Mostrar ou ocultar campo"
+                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ToggleRevealFieldCommand}"
+                                                CommandParameter="{Binding}">
+                                            <Panel>
+                                                <PathIcon Data="{StaticResource IconVisibility}" IsVisible="{Binding !IsRevealed}" />
+                                                <PathIcon Data="{StaticResource IconVisibilityOff}" IsVisible="{Binding IsRevealed}" />
+                                            </Panel>
+                                        </Button>
+                                        <Button Grid.Column="2" Classes="icon" ToolTip.Tip="Copiar" AutomationProperties.Name="Copiar campo"
+                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).CopyFieldCommand}"
+                                                CommandParameter="{Binding}">
+                                            <PathIcon Data="{StaticResource IconContentCopy}" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Apps e sites associados -->
+                    <Border Classes="card" Padding="16,12" IsVisible="{Binding DetailHasExtraUrls}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="fieldLabel" Text="Também usada em" />
+                            <ItemsControl ItemsSource="{Binding DetailExtraUrls}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <SelectableTextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Notas -->
+                    <Border Classes="card" Padding="16,12" IsVisible="{Binding DetailHasNotes}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="fieldLabel" Text="Notas" />
+                            <SelectableTextBlock Text="{Binding DetailNotes}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Anexos -->
+                    <Border Classes="card" Padding="16,12,4,8" IsVisible="{Binding DetailHasAttachments}">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="fieldLabel" Text="Anexos" />
+                            <ItemsControl ItemsSource="{Binding DetailAttachments}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="core:AttachmentInfo">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="48">
+                                            <PathIcon Data="{StaticResource IconDescription}" Width="20" Height="20" />
+                                            <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="muted" FontSize="12"
+                                                           Text="{Binding Size, Converter={x:Static local:FileSizeConverter.Instance}}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Classes="tonal" Content="Salvar" Margin="0,0,8,0"
+                                                    AutomationProperties.Name="Salvar anexo"
+                                                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SaveAttachmentCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Histórico -->
+                    <Border Classes="card" Padding="4,0,4,0" IsVisible="{Binding DetailHasHistory}">
+                        <StackPanel>
+                            <Button Classes="tonal" Background="Transparent" HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch" MinHeight="48"
+                                    Command="{Binding ToggleHistoryCommand}" AutomationProperties.Name="Histórico da entrada">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="{Binding DetailHistoryTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Classes="muted" VerticalAlignment="Center"
+                                               Text="{Binding IsHistoryOpen, Converter={x:Static local:ShowHideConverter.Instance}}" />
+                                </Grid>
+                            </Button>
+                            <ItemsControl ItemsSource="{Binding DetailHistory}" IsVisible="{Binding IsHistoryOpen}" Margin="12,0,0,8">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="core:HistoryItem">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" MinHeight="52">
+                                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding ModifiedUtc, StringFormat={}{0:dd/MM/yyyy HH:mm}}" FontWeight="SemiBold" />
+                                                <TextBlock Classes="muted" FontSize="13" TextWrapping="Wrap">
+                                                    <Run Text="{Binding Title}" /><Run Text="  ·  " /><Run Text="{Binding UserName}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Classes="icon" ToolTip.Tip="Copiar senha desta versão"
+                                                    AutomationProperties.Name="Copiar senha antiga"
+                                                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).CopyHistoryPasswordCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <PathIcon Data="{StaticResource IconKey}" />
+                                            </Button>
+                                            <Button Grid.Column="2" Classes="tonal" Content="Restaurar" Margin="0,0,8,0"
+                                                    AutomationProperties.Name="Restaurar versão"
+                                                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RestoreHistoryCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Classes="muted" FontSize="12" Text="{Binding DetailDatesText}" TextWrapping="Wrap"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Panel>
+</UserControl>
