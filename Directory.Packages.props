@@ -30,7 +30,7 @@
         <!-- Leitura de QR code (Apache-2.0, compatível com a GPLv3 do projeto). Só decodifica; sem cripto -->
         <PackageVersion Include="ZXing.Net" Version="0.16.11" />
         <!-- Testes: gera QR codes de teste (MIT) -->
-        <PackageVersion Include="QRCoder" Version="1.6.0" />
+        <PackageVersion Include="QRCoder" Version="1.10.0" />
 
         <!-- Testes -->
         <PackageVersion Include="coverlet.collector" Version="10.1.1" />
