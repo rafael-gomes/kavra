@@ -166,6 +166,7 @@ public sealed class BrowserIntegrationTests : IDisposable
     [Fact]
     public void Registro_no_Linux_grava_so_onde_ha_navegador_e_remove_tudo()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Registro do Linux e do macOS: usa permissões Unix.");
         var home = Path.Combine(_dir, "home");
         var data = Path.Combine(home, ".config", "Kavra");
         Directory.CreateDirectory(Path.Combine(home, ".config", "google-chrome"));
@@ -199,6 +200,7 @@ public sealed class BrowserIntegrationTests : IDisposable
     [Fact]
     public void NativeHostRegistration_no_macOS_grava_nas_pastas_de_Library()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Registro do Linux e do macOS: usa permissões Unix.");
         var home = Path.Combine(Path.GetTempPath(), "kavra-mac-" + Guid.NewGuid().ToString("N"));
         var support = Path.Combine(home, "Library", "Application Support");
         Directory.CreateDirectory(Path.Combine(support, "Google", "Chrome"));

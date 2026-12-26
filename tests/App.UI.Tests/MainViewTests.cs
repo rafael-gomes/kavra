@@ -182,9 +182,7 @@ public sealed class MainViewTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(gh.UserName, ui.Clipboard);
         time.Advance(TimeSpan.FromSeconds(2));
-        await Task.Delay(50);
-        Dispatcher.UIThread.RunJobs();
-        Assert.Null(ui.Clipboard);
+        await WaitUntilAsync(() => ui.Clipboard is null, "a área de transferência devia ser limpa");
     }
 
     [AvaloniaFact]
@@ -452,8 +450,7 @@ public sealed class MainViewTests : IDisposable
 
         // Esquecer o recente apaga a cópia do keyfile.
         vm.ForgetRecentCommand.Execute(vm.RecentVaults.Single());
-        await Task.Delay(100);
-        Assert.Empty(secrets.Items);
+        await WaitUntilAsync(() => secrets.Items.Count == 0, "a cópia do keyfile devia ser apagada");
     }
 
     [AvaloniaFact]
@@ -466,8 +463,7 @@ public sealed class MainViewTests : IDisposable
         Assert.NotEmpty(secrets.Items);
 
         vm.OfflineCacheEnabled = false;
-        await Task.Delay(100);
-        Assert.Empty(secrets.Items);
+        await WaitUntilAsync(() => secrets.Items.Count == 0, "a cópia do keyfile devia ser apagada");
     }
 
     [AvaloniaFact]
@@ -669,8 +665,7 @@ public sealed class MainViewTests : IDisposable
         // Tocar no recente já pede a biometria e abre, sem digitar nada.
         var prompts = bio.Prompts;
         vm.OpenRecentCommand.Execute(vm.RecentVaults.Single());
-        await Task.Delay(100);
-        Dispatcher.UIThread.RunJobs();
+        await WaitUntilAsync(() => vm.Vaults.Count == 1 && !vm.IsOpenFormVisible, "a biometria devia abrir o banco");
         Assert.Equal(prompts + 1, bio.Prompts);
         Assert.Single(vm.Vaults);
         Assert.False(vm.IsOpenFormVisible);
@@ -706,7 +701,7 @@ public sealed class MainViewTests : IDisposable
         // Biometria do aparelho mudou: a chave do A foi invalidada.
         bio.InvalidateOnNextUnlock.Add(KeyA);
         vm.OpenRecentCommand.Execute(vm.RecentVaults.Single(r => r.Path == _pathA));
-        await Task.Delay(100);
+        await WaitUntilAsync(() => vm.OpenError is not null, "devia avisar que a biometria mudou");
         Assert.False(bio.IsEnrolled(KeyA));
         Assert.Contains("biometria do aparelho mudou", vm.OpenError);
 
@@ -714,7 +709,7 @@ public sealed class MainViewTests : IDisposable
         bio.SetPassword(KeyB, "senha-antiga");
         vm.CancelOpenCommand.Execute(null);
         vm.OpenRecentCommand.Execute(vm.RecentVaults.Single(r => r.Path == _pathB));
-        await Task.Delay(300);
+        await WaitUntilAsync(() => vm.OpenError?.Contains("mudou") == true, "devia avisar que a senha mudou");
         Assert.False(bio.IsEnrolled(KeyB));
         Assert.Contains("senha deste banco mudou", vm.OpenError);
     }
@@ -748,8 +743,7 @@ public sealed class MainViewTests : IDisposable
         EntryRef? picked = null;
         var cancelled = false;
         vm.BeginAutofillPicking(new AutofillTarget("github.com", "github.com"), e => picked = e, () => cancelled = true);
-        await Task.Delay(300);
-        Dispatcher.UIThread.RunJobs();
+        await WaitUntilAsync(() => vm.Vaults.Count == 2 && vm.Entries.Count == 2 && vm.ShowEntriesPage, "a biometria devia abrir os dois bancos");
         Assert.Equal(2, vm.Vaults.Count); // biometria abriu os dois
         Assert.Equal(["GitHub", "GitHub da org"], vm.Entries.Select(e => e.Title)); // dos dois bancos
         Assert.True(vm.ShowEntriesPage);
@@ -783,10 +777,7 @@ public sealed class MainViewTests : IDisposable
         vm.OnAppDeactivated();
         time.Advance(TimeSpan.FromMinutes(5));
         Assert.True(vm.EnforceAutoLock()); // ex.: o serviço de autofill consultando em segundo plano
-        await Task.Delay(50);
-        Dispatcher.UIThread.RunJobs();
-        Assert.Empty(vm.Vaults);
-        Assert.Null(ui.Clipboard);
+        await WaitUntilAsync(() => vm.Vaults.Count == 0 && ui.Clipboard is null, "devia bloquear e limpar a área de transferência");
     }
 
     [AvaloniaFact]
@@ -2405,8 +2396,7 @@ public sealed class MainViewTests : IDisposable
         docs.Online = true;
         await vm.SyncVaultCommand.ExecuteAsync(vm.Vaults.Single());
         vm.ForgetRecentCommand.Execute(recent);
-        await Task.Delay(100);
-        Assert.Equal(0, cache.SizeBytes());
+        await WaitUntilAsync(() => cache.SizeBytes() == 0, "a cópia offline devia ser apagada");
     }
 
     /// <summary>Espera (até 5 s) por algo que acontece em segundo plano, em vez de dormir um tempo fixo.</summary>
@@ -2462,8 +2452,7 @@ public sealed class MainViewTests : IDisposable
         vm.OnAppDeactivated();
         time.Advance(TimeSpan.FromSeconds(90));
         Assert.True(vm.EnforceAutoLock()); // 90 s > 1 min: bloqueia (com 5 min não bloquearia)
-        await Task.Delay(100);
-        Assert.False(vm.HasVaults);
+        await WaitUntilAsync(() => !vm.HasVaults, "devia bloquear depois de 1 min");
 
         // "Nunca": não bloqueia, por mais tempo que passe.
         await OpenAsync(vm, _pathA, PasswordA);
@@ -2490,12 +2479,11 @@ public sealed class MainViewTests : IDisposable
         await vm.CopyPasswordCommand.ExecuteAsync(gh);
         Assert.Contains("apagada em 10 s", vm.StatusMessage);
         time.Advance(TimeSpan.FromSeconds(11));
-        await Task.Delay(100);
-        Assert.Null(ui.Clipboard); // limpou aos 10 s, não aos 20
+        await WaitUntilAsync(() => ui.Clipboard is null, "devia limpar aos 10 s, não aos 20");
 
         vm.SelectedClipboardClear = vm.ClipboardChoices.Single(c => c.Value == 0);
         await vm.CopyPasswordCommand.ExecuteAsync(gh);
-        Assert.DoesNotContain("apagado", vm.StatusMessage); // sem promessa que não vai cumprir
+        Assert.DoesNotContain("apagad", vm.StatusMessage); // sem promessa que não vai cumprir
         time.Advance(TimeSpan.FromMinutes(10));
         await Task.Delay(100);
         Assert.Equal("gh-senha-falsa", ui.Clipboard); // não limpa

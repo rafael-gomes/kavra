@@ -24,6 +24,7 @@ public sealed class LinuxInstallerTests : IDisposable
     [Fact]
     public void Extensao_de_navegador_ao_lado_do_executavel_e_copiada_e_trocada_na_atualizacao()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Instalador do Linux: usa permissões e caminhos Unix.");
         var ext = Path.Combine(_root, "extensao-navegador");
         Directory.CreateDirectory(Path.Combine(ext, "icons"));
         File.WriteAllText(Path.Combine(ext, "manifest.json"), "v1");
@@ -46,6 +47,7 @@ public sealed class LinuxInstallerTests : IDisposable
     [Fact]
     public void Instala_sem_extensao_ao_lado_funciona_como_antes()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Instalador do Linux: usa permissões e caminhos Unix.");
         var i = New();
         i.Install(Source, Icon, new InstallOptions());
         Assert.False(Directory.Exists(i.InstalledExtensionDir));
@@ -54,6 +56,7 @@ public sealed class LinuxInstallerTests : IDisposable
     [Fact]
     public void Instala_copia_o_executavel_cria_comando_menu_e_icone()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Instalador do Linux: usa permissões e caminhos Unix.");
         var i = New();
         Assert.False(i.IsInstalled);
 
@@ -74,6 +77,7 @@ public sealed class LinuxInstallerTests : IDisposable
     [Fact]
     public void Opcoes_criam_atalho_na_area_de_trabalho_e_inicio_com_a_sessao_e_podem_ser_desligadas()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Instalador do Linux: usa permissões e caminhos Unix.");
         var i = New();
         i.Install(Source, Icon, new InstallOptions(DesktopShortcut: true, StartAtLogin: true));
         Assert.True(File.Exists(i.DesktopShortcutFile));
@@ -88,6 +92,7 @@ public sealed class LinuxInstallerTests : IDisposable
     [Fact]
     public void Atualizar_troca_o_executavel_sem_deixar_arquivo_temporario()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Instalador do Linux: usa permissões e caminhos Unix.");
         var i = New();
         i.Install(Source, Icon, new InstallOptions());
         File.WriteAllText(Source, "binario v2");
@@ -99,6 +104,7 @@ public sealed class LinuxInstallerTests : IDisposable
     [Fact]
     public void Remove_as_instalacoes_antigas_MeuKeepass_e_Kofre()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Instalador do Linux: usa permissões e caminhos Unix.");
         foreach (var n in new[] { "meukeepass", "kofre" })
         {
             Directory.CreateDirectory(Path.Combine(Home, ".local", "opt", n));
@@ -122,6 +128,7 @@ public sealed class LinuxInstallerTests : IDisposable
     [Fact]
     public void Desinstalar_remove_o_programa_mas_nunca_os_dados_nem_os_bancos()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Instalador do Linux: usa permissões e caminhos Unix.");
         Directory.CreateDirectory(Path.Combine(Config, "Kavra"));
         File.WriteAllText(Path.Combine(Config, "Kavra", "user-settings.json"), "{}");
         var banco = Path.Combine(Home, "banco.kdbx");
@@ -141,6 +148,7 @@ public sealed class LinuxInstallerTests : IDisposable
     [Fact]
     public void Area_de_trabalho_segue_o_user_dirs()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Instalador do Linux: usa permissões e caminhos Unix.");
         Directory.CreateDirectory(Config);
         File.WriteAllText(Path.Combine(Config, "user-dirs.dirs"), "XDG_DESKTOP_DIR=\"$HOME/Área de Trabalho\"\n");
         Assert.Equal(Path.Combine(Home, "Área de Trabalho"), New().DesktopDirectory);
