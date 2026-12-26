@@ -125,22 +125,28 @@ fpm_pacote() {
     hash_de "$saida"
 }
 
+# O .NET precisa da ICU para abrir o app, e o ldd nao mostra isso (ela e carregada em tempo de execucao).
+# No Debian/Ubuntu o nome do pacote muda a cada versao: basta uma das alternativas.
+ICU_DEB="libicu80 | libicu79 | libicu78 | libicu77 | libicu76 | libicu74 | libicu72 | libicu70"
+
 empacotar_deb() {
     tem_docker deb || return 0
     montar_raiz
-    fpm_pacote deb amd64 "kavra_${VERSAO}_amd64.deb" -d libfontconfig1 -d libx11-6 -d libice6 -d libsm6 --deb-recommends libsecret-tools
+    fpm_pacote deb amd64 "kavra_${VERSAO}_amd64.deb" -d libfontconfig1 -d libx11-6 -d libice6 -d libsm6 -d "$ICU_DEB" --deb-recommends libsecret-tools
 }
 
 empacotar_rpm() {
     tem_docker rpm || return 0
     montar_raiz
-    fpm_pacote rpm x86_64 "kavra-${VERSAO}-1.x86_64.rpm" -d fontconfig -d libX11 -d libICE -d libSM
+    # Pelo nome da biblioteca, e nao do pacote: no Fedora e "libX11", no openSUSE e "libX11-6".
+    fpm_pacote rpm x86_64 "kavra-${VERSAO}-1.x86_64.rpm" \
+        -d fontconfig -d libicu -d 'libX11.so.6()(64bit)' -d 'libICE.so.6()(64bit)' -d 'libSM.so.6()(64bit)'
 }
 
 empacotar_arch() {
     tem_docker arch || return 0
     montar_raiz
-    fpm_pacote pacman x86_64 "kavra-${VERSAO}-1-x86_64.pkg.tar.zst" -d fontconfig -d libx11 -d libice -d libsm
+    fpm_pacote pacman x86_64 "kavra-${VERSAO}-1-x86_64.pkg.tar.zst" -d fontconfig -d libx11 -d libice -d libsm -d icu
 }
 
 empacotar_windows() {
