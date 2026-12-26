@@ -6,6 +6,8 @@ Todas as mudanças relevantes do Kavra são registradas aqui. O formato segue o
 
 ## [Não lançado]
 
+## [1.0.1] - 2026-12-26
+
 ### Alterado
 
 - Avalonia 12.2.2.
@@ -57,5 +59,6 @@ Primeira versão pública.
 
 - Nenhuma criptografia própria; senha mestra nunca em disco sem o Keystore; buffers zerados após o uso.
 
-[Não lançado]: ../../compare/v1.0.0...HEAD
+[Não lançado]: ../../compare/v1.0.1...HEAD
+[1.0.1]: ../../compare/v1.0.0...v1.0.1
 [1.0.0]: ../../releases/tag/v1.0.0
