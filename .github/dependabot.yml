@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # O Avalonia precisa estar todo na mesma versão: um PR por pacote quebra os testes de tela.
+    groups:
+      avalonia:
+        patterns: ["Avalonia", "Avalonia.*"]
     # A 1.3.x quebra o build do Android (classes duplicadas com a Core.Ktx, ver CLAUDE.md).
     ignore:
       - dependency-name: Xamarin.AndroidX.Autofill
@@ -13,3 +17,6 @@ updates:
     directory: "/"
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

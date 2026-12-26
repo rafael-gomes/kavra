@@ -19,8 +19,8 @@ jobs:
     name: Testar e empacotar (Linux)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - name: Conferir que a tag bate com packaging/VERSAO
@@ -39,7 +39,7 @@ jobs:
         env:
           KAVRA_DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
         run: ./packaging/empacotar.sh linux appimage deb rpm arch
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pacotes-linux
           path: pacotes/*
@@ -55,8 +55,8 @@ jobs:
     steps:
       - name: Manter os fins de linha do repositório
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - name: Gerar o instalador
@@ -64,30 +64,31 @@ jobs:
           KAVRA_DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           KAVRA_ISCC: 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
         run: ./packaging/empacotar.sh windows
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pacotes-windows
           path: pacotes/Instalar-Kavra-*
           if-no-files-found: error
 
   release:
-    name: Criar a Release (rascunho)
-    if: github.ref_type == 'tag'
+    name: Conferir os pacotes e criar a Release (rascunho)
     needs: [linux, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: pacotes-*
           path: pacotes
           merge-multiple: true
-      - name: Conferir as somas e criar o rascunho
+      - name: Conferir as somas
+        run: cd pacotes && ls -l && sha256sum -c ./*.sha256
+      - name: Criar o rascunho
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd pacotes && sha256sum -c ./*.sha256)
           pre=""
           case "$GITHUB_REF_NAME" in v0.*) pre="--prerelease" ;; esac
           gh release create "$GITHUB_REF_NAME" pacotes/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft $pre \
@@ -104,8 +105,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - name: Gerar os pacotes do macOS
