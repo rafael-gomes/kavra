@@ -6,6 +6,18 @@ Todas as mudanças relevantes do Kavra são registradas aqui. O formato segue o
 
 ## [Não lançado]
 
+## [1.0.1] - 2026-12-26
+
+### Alterado
+
+- Avalonia 12.2.2.
+
+### Segurança
+
+- Linux: selecionar um texto com o mouse continua sem copiá-lo para a seleção primária (o Avalonia 12.2 passou a fazer isso, inclusive
+  com senhas reveladas).
+- Android: o campo Usuário pede ao teclado que não aprenda o que foi digitado.
+
 ## [1.0.0] - 2026-12-26
 
 Primeira versão pública.
@@ -47,5 +59,6 @@ Primeira versão pública.
 
 - Nenhuma criptografia própria; senha mestra nunca em disco sem o Keystore; buffers zerados após o uso.
 
-[Não lançado]: ../../compare/v1.0.0...HEAD
+[Não lançado]: ../../compare/v1.0.1...HEAD
+[1.0.1]: ../../compare/v1.0.0...v1.0.1
 [1.0.0]: ../../releases/tag/v1.0.0

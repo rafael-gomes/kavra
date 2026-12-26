@@ -32,6 +32,7 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        Kavra.Controls.PrimarySelectionGuard.Install(); // selecionar com o mouse não copia (Linux)
         Kavra.Controls.Motion.Apply(); // animações: conforme a opção salva e o "remover animações" do sistema
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

@@ -7,10 +7,10 @@
     <ItemGroup>
         <!-- Avalonia packages -->
         <!-- Important: keep version in sync! -->
-        <PackageVersion Include="Avalonia" Version="12.1.6" />
-        <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.6" />
-        <PackageVersion Include="Avalonia.Desktop" Version="12.1.6" />
-        <PackageVersion Include="Avalonia.Android" Version="12.1.6" />
+        <PackageVersion Include="Avalonia" Version="12.2.2" />
+        <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+        <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
+        <PackageVersion Include="Avalonia.Android" Version="12.2.2" />
         <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
 
         <!-- D-Bus para o portal de teclado virtual (auto-type no Linux); mesma versão que o Avalonia usa -->
@@ -33,13 +33,13 @@
         <PackageVersion Include="QRCoder" Version="1.6.0" />
 
         <!-- Testes -->
-        <PackageVersion Include="coverlet.collector" Version="6.0.4" />
+        <PackageVersion Include="coverlet.collector" Version="10.1.1" />
         <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
         <PackageVersion Include="xunit" Version="2.9.3" />
         <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
         <PackageVersion Include="xunit.v3" Version="3.2.2" />
-        <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.1.6" />
-        <PackageVersion Include="Avalonia.Skia" Version="12.1.6" />
-        <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.0" />
+        <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.2.2" />
+        <PackageVersion Include="Avalonia.Skia" Version="12.2.2" />
+        <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
     </ItemGroup>
 </Project>

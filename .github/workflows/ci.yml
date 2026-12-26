@@ -18,6 +18,13 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
+      - name: Conferir a versão (VERSAO, extensão e CHANGELOG)
+        shell: bash
+        run: |
+          v=$(tr -d ' \n\r' < packaging/VERSAO)
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "packaging/VERSAO inválido: '$v'" >&2; exit 1; }
+          grep -qF "\"version\": \"$v\"" extensao-navegador/manifest.json || { echo "extensao-navegador/manifest.json não está em $v" >&2; exit 1; }
+          grep -qF "## [$v]" CHANGELOG.md || { echo "CHANGELOG.md sem a seção $v" >&2; exit 1; }
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x

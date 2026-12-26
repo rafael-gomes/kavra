@@ -44,7 +44,7 @@ Para o Android é preciso o *workload* `android`, o Android SDK e o JDK 21. As a
 
 ## Como contribuir com código
 
-1. Faça o *fork* e crie uma branch a partir da principal: `correcao/titulo-curto` ou `recurso/titulo-curto`.
+1. Faça o *fork* e crie uma branch a partir da principal: `feat/nome-da-feature` ou `fix/nome-da-correcao`.
 2. Faça mudanças **pequenas e focadas**: um assunto por PR.
 3. **Toda funcionalidade nova ganha teste:** núcleo em `tests/Vault.Core.Tests` (xUnit v2) e fluxo de tela em
    `tests/App.UI.Tests` (xUnit v3 + Avalonia.Headless). Dependências externas viram falsos (`FakeDropboxServer`,

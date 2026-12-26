@@ -9,7 +9,7 @@
 Gerenciador de senhas de código aberto para **Linux, Windows e Android**, compatível com o formato **KDBX**.<br>
 Vários bancos abertos ao mesmo tempo, cada um com a sua senha, o seu arquivo-chave e o seu lugar de guardar.
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.0.0-34308A.svg)](../../releases/latest)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.0.1-34308A.svg)](../../releases/latest)
 [![Licença: GPL v3 ou posterior](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Plataformas: Linux | Windows | Android](https://img.shields.io/badge/plataformas-Linux%20%7C%20Windows%20%7C%20Android-lightgrey.svg)](#instalação)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4.svg?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
@@ -112,21 +112,21 @@ Baixe o arquivo do seu sistema na página de **[Releases](../../releases/latest)
 
 | Sistema | Arquivo |
 |---|---|
-| Windows 10 ou 11 | `Instalar-Kavra-1.0.0.exe` |
-| Android 8 ou mais novo | `Kavra-1.0.0-android.apk` |
-| Debian, Ubuntu, Linux Mint | `kavra_1.0.0_amd64.deb` |
-| Fedora, openSUSE, RHEL | `kavra-1.0.0-1.x86_64.rpm` |
-| Arch, CachyOS, Manjaro | `kavra-1.0.0-1-x86_64.pkg.tar.zst` |
-| Qualquer Linux, sem instalar nada | `Kavra-1.0.0-x86_64.AppImage` |
-| Qualquer Linux, instalado só para o seu usuário | `Kavra-1.0.0-linux-x64.tar.gz` |
+| Windows 10 ou 11 | `Instalar-Kavra-1.0.1.exe` |
+| Android 8 ou mais novo | `Kavra-1.0.1-android.apk` |
+| Debian, Ubuntu, Linux Mint | `kavra_1.0.1_amd64.deb` |
+| Fedora, openSUSE, RHEL | `kavra-1.0.1-1.x86_64.rpm` |
+| Arch, CachyOS, Manjaro | `kavra-1.0.1-1-x86_64.pkg.tar.zst` |
+| Qualquer Linux, sem instalar nada | `Kavra-1.0.1-x86_64.AppImage` |
+| Qualquer Linux, instalado só para o seu usuário | `Kavra-1.0.1-linux-x64.tar.gz` |
 
 Cada arquivo tem um `.sha256` ao lado, para conferir se o download chegou inteiro:
 
 ```bash
-sha256sum -c kavra_1.0.0_amd64.deb.sha256                                 # Linux
+sha256sum -c kavra_1.0.1_amd64.deb.sha256                                 # Linux
 ```
 ```powershell
-(Get-FileHash .\Instalar-Kavra-1.0.0.exe -Algorithm SHA256).Hash          # Windows: compare com o .sha256
+(Get-FileHash .\Instalar-Kavra-1.0.1.exe -Algorithm SHA256).Hash          # Windows: compare com o .sha256
 ```
 
 ### Requisitos
@@ -141,7 +141,7 @@ Não é preciso instalar o .NET: o programa já leva tudo o que precisa.
 
 ### Windows
 
-1. Baixe `Instalar-Kavra-1.0.0.exe`.
+1. Baixe `Instalar-Kavra-1.0.1.exe`.
 2. Dê dois cliques e siga o assistente. A instalação é **só para o seu usuário**, sem pedir administrador.
 3. Na primeira vez o Windows pode mostrar *"O Windows protegeu o computador"*, porque o instalador ainda não é assinado
    digitalmente. Clique em **Mais informações → Executar assim mesmo**.
@@ -155,8 +155,8 @@ Você escolhe como instalar.
 #### Opção A: extrair e clicar (qualquer distribuição, sem senha de administrador)
 
 ```bash
-tar xzf Kavra-1.0.0-linux-x64.tar.gz
-cd Kavra-1.0.0-linux-x64
+tar xzf Kavra-1.0.1-linux-x64.tar.gz
+cd Kavra-1.0.1-linux-x64
 ./Instalar-Kavra            # ou dois cliques no gerenciador de arquivos
 ```
 
@@ -170,17 +170,17 @@ Sem interface gráfica: `./Instalar-Kavra --instalar --silencioso` (e `kavra --d
 
 | Distribuição | Arquivo | Comando |
 |---|---|---|
-| Debian, Ubuntu, Linux Mint | `kavra_1.0.0_amd64.deb` | `sudo apt install ./kavra_1.0.0_amd64.deb` |
-| Fedora, openSUSE, RHEL | `kavra-1.0.0-1.x86_64.rpm` | `sudo dnf install ./kavra-1.0.0-1.x86_64.rpm` |
-| Arch, CachyOS, Manjaro | `kavra-1.0.0-1-x86_64.pkg.tar.zst` | `sudo pacman -U ./kavra-1.0.0-1-x86_64.pkg.tar.zst` |
+| Debian, Ubuntu, Linux Mint | `kavra_1.0.1_amd64.deb` | `sudo apt install ./kavra_1.0.1_amd64.deb` |
+| Fedora, openSUSE, RHEL | `kavra-1.0.1-1.x86_64.rpm` | `sudo dnf install ./kavra-1.0.1-1.x86_64.rpm` |
+| Arch, CachyOS, Manjaro | `kavra-1.0.1-1-x86_64.pkg.tar.zst` | `sudo pacman -U ./kavra-1.0.1-1-x86_64.pkg.tar.zst` |
 
 Remover: `sudo apt remove kavra`, `sudo dnf remove kavra` ou `sudo pacman -R kavra`.
 
 #### Opção C: AppImage (um arquivo só, sem instalar)
 
 ```bash
-chmod +x Kavra-1.0.0-x86_64.AppImage
-./Kavra-1.0.0-x86_64.AppImage
+chmod +x Kavra-1.0.1-x86_64.AppImage
+./Kavra-1.0.1-x86_64.AppImage
 ```
 
 Guarde o arquivo em um lugar fixo (por exemplo, `~/Aplicativos`): a integração com o navegador aponta para ele. Se mudar de lugar,
@@ -192,7 +192,7 @@ abra o Kavra uma vez no lugar novo. Se o sistema reclamar de FUSE, instale o `fu
 
 ### Android
 
-1. No celular, baixe `Kavra-1.0.0-android.apk` da página de [Releases](../../releases/latest).
+1. No celular, baixe `Kavra-1.0.1-android.apk` da página de [Releases](../../releases/latest).
 2. Abra o arquivo. Na primeira vez, o Android pede para permitir **instalar apps desconhecidos** para o navegador ou gerenciador
    de arquivos que você usou: permita, volte e toque em **Instalar**. Depois você pode retirar essa permissão.
 3. Se o Play Protect avisar que não conhece o desenvolvedor, é porque o app não está na Play Store.
@@ -208,8 +208,8 @@ configurações e as alterações feitas offline que ainda não foram enviadas.
 <summary>Instalar pelo computador (adb) e conferir a assinatura</summary>
 
 ```bash
-adb install -r Kavra-1.0.0-android.apk
-apksigner verify --print-certs Kavra-1.0.0-android.apk
+adb install -r Kavra-1.0.1-android.apk
+apksigner verify --print-certs Kavra-1.0.1-android.apk
 ```
 
 O certificado oficial tem a impressão SHA-256

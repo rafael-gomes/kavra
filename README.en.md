@@ -10,7 +10,7 @@ An open-source password manager compatible with the **KDBX** (KeePass) format, f
 Open several databases at once, each with its own master password, key file and storage.
 
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.0-34308A.svg)](../../releases/latest)
+[![Version](https://img.shields.io/badge/version-1.0.1-34308A.svg)](../../releases/latest)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4.svg?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Avalonia 12](https://img.shields.io/badge/UI-Avalonia%2012-8B44AC.svg)](https://avaloniaui.net/)
 [![KDBX format](https://img.shields.io/badge/format-KDBX%20(KeePass)-5B3FC4.svg)](#keepass-compatibility)
@@ -70,7 +70,7 @@ Not available yet: a custom Android keyboard, YubiKey, passkeys and iOS. macOS c
 ## Installation
 
 Download from the **[Releases](../../releases/latest)** page. Every file has a `.sha256` next to it. The examples use
-version `1.0.0`.
+version `1.0.1`.
 
 | System | Requirement |
 |---|---|
@@ -80,14 +80,14 @@ version `1.0.0`.
 
 No .NET installation is needed.
 
-**Windows:** run `Instalar-Kavra-1.0.0.exe` (per-user, no administrator rights). Windows may warn that the installer is not
+**Windows:** run `Instalar-Kavra-1.0.1.exe` (per-user, no administrator rights). Windows may warn that the installer is not
 signed yet: *More info → Run anyway*.
 
 **Linux, option A (any distribution, no root):**
 
 ```bash
-tar xzf Kavra-1.0.0-linux-x64.tar.gz
-cd Kavra-1.0.0-linux-x64
+tar xzf Kavra-1.0.1-linux-x64.tar.gz
+cd Kavra-1.0.1-linux-x64
 ./Instalar-Kavra        # graphical installer; add --instalar --silencioso for a text-mode install
 ```
 
@@ -95,13 +95,15 @@ cd Kavra-1.0.0-linux-x64
 
 | Distribution | Command |
 |---|---|
-| Debian, Ubuntu, Mint | `sudo apt install ./kavra_1.0.0_amd64.deb` |
-| Fedora, openSUSE, RHEL | `sudo dnf install ./kavra-1.0.0-1.x86_64.rpm` |
-| Arch, CachyOS, Manjaro | `sudo pacman -U ./kavra-1.0.0-1-x86_64.pkg.tar.zst` |
+| Debian, Ubuntu, Mint | `sudo apt install ./kavra_1.0.1_amd64.deb` |
+| Fedora, openSUSE, RHEL | `sudo dnf install ./kavra-1.0.1-1.x86_64.rpm` |
+| Arch, CachyOS, Manjaro | `sudo pacman -U ./kavra-1.0.1-1-x86_64.pkg.tar.zst` |
 
 Install `libsecret` (`secret-tool`) so Kavra can store the Dropbox login in the system keyring.
 
-**Android:** download `Kavra-1.0.0-android.apk` on the phone, open it, allow your browser or file manager to *install unknown
+**Any Linux, nothing to install:** make `Kavra-1.0.1-x86_64.AppImage` executable (`chmod +x`) and run it.
+
+**Android:** download `Kavra-1.0.1-android.apk` on the phone, open it, allow your browser or file manager to *install unknown
 apps*, and tap **Install**. To use autofill, search for *Autofill service* in the Android settings and choose **Kavra**. To
 update, install the new APK over the old one; do not uninstall first.
 
