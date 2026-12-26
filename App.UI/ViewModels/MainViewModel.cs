@@ -422,6 +422,9 @@ public partial class MainViewModel : ViewModelBase
     private void RefreshEntries()
     {
         var selected = SelectedEntry;
+        // Esvaziar a lista desfaz a seleção e zera o detalhe por um instante. O código HOTP não pode se perder nisso (o contador
+        // já foi gasto): uma sincronização de fundo remonta a lista logo depois de o usuário pedir o código.
+        var hotp = (Code: _hotpCode, Display: HotpDisplay, Info: HotpInfo);
         Entries.Clear();
         var vaultId = SelectedVaultFilter?.VaultId;
         // No modo pastas a lista é o nível atual; com texto na busca, procura em todos os grupos.
@@ -440,6 +443,8 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowFolderEmpty));
         RebuildFolderList();
         RefreshRecentEntries();
+        if (hotp.Code.Length > 0 && SelectedEntry?.EntryId == selected?.EntryId && DetailIsHotp)
+            (_hotpCode, HotpDisplay, HotpInfo) = hotp;
     }
 
     /// <summary>

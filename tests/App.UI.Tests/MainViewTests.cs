@@ -3603,6 +3603,22 @@ public sealed class MainViewTests : IDisposable
 
         await vm.GenerateNextHotpCommand.ExecuteAsync(null);
         Assert.Equal("287 082", vm.HotpDisplay); // contador 1: o código mudou porque o contador foi gravado
+
+        // A sincronização de fundo traz novidades e remonta a lista: o código já pedido (contador gasto) continua na tela.
+        await Task.Run(async () =>
+        {
+            using var outro = new VaultManager();
+            using var cred = new VaultCredentials(PasswordA);
+            var v = await outro.OpenAsync(new VaultLocation(new LocalFileStorageProvider(), _pathA), cred);
+            outro.AddEntry(v.Id, "Gravada no celular", "u", "p");
+            await outro.SaveAsync(v.Id);
+        });
+        await vm.SyncVaultCommand.ExecuteAsync(vm.Vaults.Single());
+        Assert.Equal("Cofre", vm.SelectedEntry?.Title);
+        Assert.Equal("287 082", vm.HotpDisplay);
+        Assert.Contains("Contador usado: 1", vm.HotpInfo);
+        await vm.CopyHotpCommand.ExecuteAsync(null);
+        Assert.Equal("287082", ui.Clipboard);
     }
 
     [AvaloniaFact]

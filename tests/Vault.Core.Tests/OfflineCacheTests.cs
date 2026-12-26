@@ -11,6 +11,9 @@ internal sealed class FlakyRemoteProvider : IStorageProvider
     public Exception? OfflineError { get; set; }
     public string ProviderId => "remoto-falso";
 
+    /// <summary>Roda uma vez, no meio do próximo envio (simula o usuário mexendo no banco enquanto ele é gravado).</summary>
+    public Action? DuringNextUpload { get; set; }
+
     private void Check()
     {
         if (!Online) throw OfflineError ?? new StorageUnavailableException("Sem conexão (teste).");
@@ -38,6 +41,9 @@ internal sealed class FlakyRemoteProvider : IStorageProvider
         CancellationToken ct = default)
     {
         Check();
+        var during = DuringNextUpload;
+        DuringNextUpload = null;
+        during?.Invoke();
         return _inner.UploadAsync(path, content, expectedVersion, ct);
     }
 
@@ -71,6 +77,38 @@ public sealed class OfflineCacheTests : IDisposable
     {
         using var cred = new VaultCredentials(Password);
         return await vm.OpenAsync(loc, cred);
+    }
+
+    [Fact]
+    public async Task Alteracao_feita_durante_o_envio_continua_pendente_e_vai_na_proxima_gravacao()
+    {
+        await SeedRemoteAsync();
+        using (var vm = new VaultManager())
+        {
+            var v = await OpenAsync(vm, Loc);
+            vm.AddEntry(v.Id, "Antes do envio", "u", "p");
+            _remote.DuringNextUpload = () => vm.AddEntry(v.Id, "Durante o envio", "u", "p");
+            await vm.SaveAsync(v.Id);
+            Assert.True(v.HasUnsavedChanges); // não foi nos bytes enviados: não pode constar como gravada
+            Assert.Equal(SaveOutcome.Synced, await vm.SaveAsync(v.Id));
+            Assert.False(v.HasUnsavedChanges);
+        }
+        using var check = new VaultManager();
+        await OpenAsync(check, Loc);
+        Assert.Single(check.Search("Antes do envio"));
+        Assert.Single(check.Search("Durante o envio"));
+    }
+
+    [Fact]
+    public async Task Envio_que_falha_mantem_as_alteracoes_como_nao_gravadas()
+    {
+        await SeedRemoteAsync();
+        using var vm = new VaultManager();
+        var v = await OpenAsync(vm, Loc);
+        vm.AddEntry(v.Id, "Nova", "u", "p");
+        _remote.DuringNextUpload = () => throw new StorageUnavailableException("Caiu no meio do envio (teste).");
+        await Assert.ThrowsAsync<StorageUnavailableException>(() => vm.SaveAsync(v.Id));
+        Assert.True(v.HasUnsavedChanges);
     }
 
     [Fact]

@@ -55,10 +55,14 @@ public partial class MainViewModel
         set
         {
             if (value is EntryRef entry) SelectedEntry = entry;
-            else if (value is null) SelectedEntry = null;
+            else if (value is null && !_rebuildingFolderList) SelectedEntry = null;
             OnPropertyChanged(nameof(SelectedFolderListItem));
         }
     }
+
+    // Trocar os itens faz o ListBox escrever "nada selecionado" por um instante; isso não é o usuário fechando a entrada
+    // (zeraria o detalhe: senha revelada e código HOTP já gasto).
+    private bool _rebuildingFolderList;
 
     private void RebuildFolderList()
     {
@@ -80,7 +84,9 @@ public partial class MainViewModel
         }
         items.AddRange(Entries);
         if (Entries.Count == 0 && FolderRows.Count == 0) items.Add(FolderEmptyItem.Instance);
-        FolderListItems = items;
+        _rebuildingFolderList = true;
+        try { FolderListItems = items; }
+        finally { _rebuildingFolderList = false; }
         OnPropertyChanged(nameof(SelectedFolderListItem));
     }
 }

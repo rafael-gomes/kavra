@@ -424,8 +424,7 @@ public sealed partial class VaultManager : IDisposable
 
                 if (remote.Version != vault.KnownRemoteVersion)
                 {
-                    var hadLocalChanges = vault.HasUnsavedChanges;
-                    await Task.Run(() => MergeRemoteInto(vault, remote.Content), ct).ConfigureAwait(false);
+                    var hadLocalChanges = await Task.Run(() => MergeRemoteInto(vault, remote.Content), ct).ConfigureAwait(false);
                     if (!hadLocalChanges)
                     {
                         // Só havia novidade no serviço (outro dispositivo gravou): basta baixar, sem reenviar.
@@ -442,12 +441,23 @@ public sealed partial class VaultManager : IDisposable
                     }
                 }
 
-                var bytes = await Task.Run(() => KdbxSerializer.Save(vault.Database), ct).ConfigureAwait(false);
                 try
                 {
-                    vault.KnownRemoteVersion = await provider.UploadAsync(path, bytes, remote.Version, ct)
-                        .ConfigureAwait(false);
+                    // Desmarca ANTES de gerar os bytes: o que o usuário mudar durante o envio não está neles e precisa
+                    // continuar contando como não gravado (a próxima gravação leva).
                     vault.Database.Modified = false;
+                    byte[] bytes;
+                    try
+                    {
+                        bytes = await Task.Run(() => KdbxSerializer.Save(vault.Database), ct).ConfigureAwait(false);
+                        vault.KnownRemoteVersion = await provider.UploadAsync(path, bytes, remote.Version, ct)
+                            .ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        vault.Database.Modified = true; // não foi enviado
+                        throw;
+                    }
                     vault.IsOffline = false;
                     vault.NeedsReconnect = false;
                     vault.HasPendingChanges = false;
@@ -511,7 +521,8 @@ public sealed partial class VaultManager : IDisposable
 
     // ----------------------------------------------------------------------------------------------
 
-    private static void MergeRemoteInto(OpenVault vault, byte[] remoteContent)
+    /// <summary>Mescla o conteúdo remoto no banco aberto. Devolve se já havia alterações locais não gravadas.</summary>
+    private static bool MergeRemoteInto(OpenVault vault, byte[] remoteContent)
     {
         // O remoto precisa abrir com a mesma chave. Se a senha mudou em outro cliente, isso falha
         // de propósito: o usuário tem de reabrir o banco com a senha nova.
@@ -543,8 +554,11 @@ public sealed partial class VaultManager : IDisposable
 
         try
         {
+            // Lido só agora: abrir o remoto deriva a chave (demora) e o usuário pode ter mudado algo nesse meio-tempo.
+            var hadLocalChanges = vault.HasUnsavedChanges;
             vault.Database.MergeIn(remoteDb, PwMergeMethod.Synchronize, null);
             vault.Database.Modified = true;
+            return hadLocalChanges;
         }
         finally
         {
