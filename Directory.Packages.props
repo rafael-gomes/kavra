@@ -14,7 +14,7 @@
         <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
 
         <!-- D-Bus para o portal de teclado virtual (auto-type no Linux); mesma versão que o Avalonia usa -->
-        <PackageVersion Include="Tmds.DBus.Protocol" Version="0.94.1" />
+        <PackageVersion Include="Tmds.DBus.Protocol" Version="0.95.2" />
         <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 
         <PackageVersion Include="Xamarin.AndroidX.Core.SplashScreen" Version="1.0.1.15" />
