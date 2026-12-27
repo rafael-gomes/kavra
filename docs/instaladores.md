@@ -65,7 +65,8 @@ Um arquivo por formato, com a versão no nome (sem cópias "nome fixo": duas có
 
 ## Publicar uma versão
 
-1. Atualize `packaging/VERSAO`, a `version` de `extensao-navegador/manifest.json` e o `CHANGELOG.md`; abra um PR.
+1. Veja as dependências antes de fechar a versão: `dotnet list Kavra.Desktop.slnf package --outdated`. O que valer a pena entra no mesmo PR.
+   Atualize `packaging/VERSAO`, a `version` de `extensao-navegador/manifest.json` e o `CHANGELOG.md`; abra um PR.
 2. Depois do merge do PR na `main` (o envio direto é bloqueado): `git switch main && git pull && git tag vX.Y.Z && git push origin vX.Y.Z`. O fluxo `release.yml` testa, gera os pacotes de computador e cria a Release
    como **rascunho**.
 3. No mesmo commit, rode `./packaging/apk-release.sh` e anexe ao rascunho o `Kavra-X.Y.Z-android.apk` e o `.sha256`. O APK é gerado

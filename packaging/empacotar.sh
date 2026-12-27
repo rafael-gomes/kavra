@@ -191,10 +191,10 @@ empacotar_windows() {
     if [ -n "${KAVRA_ISCC:-}" ]; then
         W=$(cygpath -w "$TRABALHO")
         # Sem isto o Git Bash "corrige" as opcoes /D e /O como se fossem caminhos.
-        MSYS2_ARG_CONV_EXCL='*' "$KAVRA_ISCC" "/DVersao=$VERSAO" "/DDist=$W\\dist" "/O$W\\instalador" "$W\\instalador-windows.iss"
+        MSYS2_ARG_CONV_EXCL='*' "$KAVRA_ISCC" "/DVersao=$VERSAO" "/DVersaoCompleta=$VERSAO+$REV" "/DDist=$W\\dist" "/O$W\\instalador" "$W\\instalador-windows.iss"
     else
         docker run --rm -v "$TRABALHO:/work" "$IMAGEM_INNO" \
-            "/DVersao=$VERSAO" "/DDist=Z:\\work\\dist" "/OZ:\\work\\instalador" instalador-windows.iss
+            "/DVersao=$VERSAO" "/DVersaoCompleta=$VERSAO+$REV" "/DDist=Z:\\work\\dist" "/OZ:\\work\\instalador" instalador-windows.iss
     fi
     EXE="Instalar-Kavra-$VERSAO.exe"
     [ -f "$TRABALHO/instalador/$EXE" ] || { echo "O Inno Setup nao gerou $EXE" >&2; exit 1; }

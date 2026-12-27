@@ -6,6 +6,10 @@ Todas as mudanças relevantes do Kavra são registradas aqui. O formato segue o
 
 ## [Não lançado]
 
+### Corrigido
+
+- Windows: o instalador e o programa mostram a mesma versão nas propriedades do arquivo.
+
 ## [1.0.1] - 2026-12-26
 
 ### Alterado

@@ -64,6 +64,13 @@ jobs:
           KAVRA_DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           KAVRA_ISCC: 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
         run: ./packaging/empacotar.sh windows
+      - name: Conferir que o programa e o instalador têm a mesma versão do produto
+        shell: pwsh
+        run: |
+          $app = (Get-Item build-pacotes/win-x64/Kavra.exe).VersionInfo.ProductVersion.Trim()
+          $inst = (Get-Item pacotes/Instalar-Kavra-*.exe).VersionInfo.ProductVersion.Trim()
+          "Kavra.exe: $app | instalador: $inst"
+          if (-not $app -or $app -ne $inst) { throw "As versões do produto são diferentes." }
       - uses: actions/upload-artifact@v7
         with:
           name: pacotes-windows

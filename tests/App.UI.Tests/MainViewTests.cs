@@ -39,7 +39,15 @@ public sealed class MainViewTests : IDisposable
         Task.Run(CreateTestVaultsAsync).GetAwaiter().GetResult();
     }
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose()
+    {
+        // No Windows, um arquivo que o app ainda está fechando em segundo plano não pode ser apagado: espera um pouco.
+        for (int i = 0; ; i++)
+        {
+            try { Directory.Delete(_dir, recursive: true); return; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && i < 40) { Thread.Sleep(50); }
+        }
+    }
 
     private async Task CreateTestVaultsAsync()
     {
@@ -448,9 +456,12 @@ public sealed class MainViewTests : IDisposable
         Assert.True(vm.Vaults.Single().IsOffline);
         Assert.Equal(2, vm.Entries.Count);
 
-        // Esquecer o recente apaga a cópia do keyfile.
+        // Esquecer o recente apaga a cópia do keyfile e a do banco.
+        var offline = Path.Combine(_dir, "offline");
+        Assert.NotEmpty(Directory.EnumerateFiles(offline));
         vm.ForgetRecentCommand.Execute(vm.RecentVaults.Single());
         await WaitUntilAsync(() => secrets.Items.Count == 0, "a cópia do keyfile devia ser apagada");
+        await WaitUntilAsync(() => !Directory.EnumerateFiles(offline).Any(), "a cópia offline do banco devia ser apagada");
     }
 
     [AvaloniaFact]
