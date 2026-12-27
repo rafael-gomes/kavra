@@ -80,7 +80,7 @@ version `1.0.2`.
 
 No .NET installation is needed.
 
-**Windows:** run `Instalar-Kavra-1.0.1.exe` (per-user, no administrator rights). Windows may warn that the installer is not
+**Windows:** run `Instalar-Kavra-1.0.2.exe` (per-user, no administrator rights). Windows may warn that the installer is not
 signed yet: *More info → Run anyway*.
 
 **Linux, option A (any distribution, no root):**

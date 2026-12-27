@@ -112,7 +112,7 @@ Baixe o arquivo do seu sistema na página de **[Releases](../../releases/latest)
 
 | Sistema | Arquivo |
 |---|---|
-| Windows 10 ou 11 | `Instalar-Kavra-1.0.1.exe` |
+| Windows 10 ou 11 | `Instalar-Kavra-1.0.2.exe` |
 | Android 8 ou mais novo | `Kavra-1.0.2-android.apk` |
 | Debian, Ubuntu, Linux Mint | `kavra_1.0.2_amd64.deb` |
 | Fedora, openSUSE, RHEL | `kavra-1.0.2-1.x86_64.rpm` |
@@ -126,7 +126,7 @@ Cada arquivo tem um `.sha256` ao lado, para conferir se o download chegou inteir
 sha256sum -c kavra_1.0.2_amd64.deb.sha256                                 # Linux
 ```
 ```powershell
-(Get-FileHash .\Instalar-Kavra-1.0.1.exe -Algorithm SHA256).Hash          # Windows: compare com o .sha256
+(Get-FileHash .\Instalar-Kavra-1.0.2.exe -Algorithm SHA256).Hash          # Windows: compare com o .sha256
 ```
 
 ### Requisitos
@@ -141,7 +141,7 @@ Não é preciso instalar o .NET: o programa já leva tudo o que precisa.
 
 ### Windows
 
-1. Baixe `Instalar-Kavra-1.0.1.exe`.
+1. Baixe `Instalar-Kavra-1.0.2.exe`.
 2. Dê dois cliques e siga o assistente. A instalação é **só para o seu usuário**, sem pedir administrador.
 3. Na primeira vez o Windows pode mostrar *"O Windows protegeu o computador"*, porque o instalador ainda não é assinado
    digitalmente. Clique em **Mais informações → Executar assim mesmo**.
