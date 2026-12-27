@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kavra",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Preenche usuário, senha e código de verificação com os bancos abertos no aplicativo Kavra.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2b5oCljUVP0lH9HYzpuHkFjJ45qdZEE9kOx1Bs0q6iDM2CuYsHUYyTv3epdZ/6XTQTOpLkWMV64Dw6x1XIK34szJCG0ogHCwzIy2oCAFfP2cRxgINS2tzhX5I6lG0VYUrxwD19QWgZq8Ra4lQpD8K21dZEIC0FQu1R4wMPDc3HXvzWDbTHSeD7GJnx7BU5sq8p6PCR/q7SMtnn2HTrspeUccL056j4y58rTxgKziBHPTyV5Ek6RiMj8NC3VwOdW3TO3obpqNRQgF0K1woB7XubXLlW6u0+Ew9M6mxkmeWP9dJICJpoZROC676CSNDkCJeb0oaxO4puDpGwdY2lTCDQIDAQAB",
   "permissions": [
