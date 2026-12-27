@@ -10,17 +10,17 @@ namespace Vault.Core.Browser;
 public sealed class BrowserListener : IDisposable
 {
     private readonly Socket _socket;
-    private readonly BrowserServer _server;
+    private readonly Func<Stream, CancellationToken, Task> _serve;
     private readonly CancellationTokenSource _cts = new();
     private Task? _loop;
 
     public string Path { get; }
 
-    private BrowserListener(string path, Socket socket, BrowserServer server)
+    private BrowserListener(string path, Socket socket, Func<Stream, CancellationToken, Task> serve)
     {
         Path = path;
         _socket = socket;
-        _server = server;
+        _serve = serve;
     }
 
     /// <summary>Pasta/arquivo padrão do socket: <c>$XDG_RUNTIME_DIR/Kavra/browser.sock</c> (Linux) ou a pasta de dados.</summary>
@@ -37,7 +37,17 @@ public sealed class BrowserListener : IDisposable
     /// Começa a escutar em <paramref name="path"/>. Devolve null se já há outro Kavra escutando ali (não rouba o socket).
     /// Um arquivo de socket velho, de um app que fechou sem limpar, é removido.
     /// </summary>
-    public static BrowserListener? TryStart(string path, BrowserServer server)
+    public static BrowserListener? TryStart(string path, BrowserServer server) => TryStart(path, server.ServeAsync);
+
+    /// <summary>
+    /// Escuta para um navegador isolado (Flatpak), que não consegue abrir o Kavra como host nativo: a ponte dele só copia bytes, e o
+    /// papel do host (<see cref="NativeHostBridge"/>) é feito aqui, ligado ao socket normal em <paramref name="appPath"/>.
+    /// Pareamento e autenticação são os mesmos.
+    /// </summary>
+    public static BrowserListener? TryStartRelay(string path, string appPath) =>
+        TryStart(path, (stream, ct) => new NativeHostBridge(stream, stream, c => ConnectAsync(appPath, c)).RunAsync(ct));
+
+    private static BrowserListener? TryStart(string path, Func<Stream, CancellationToken, Task> serve)
     {
         var dir = System.IO.Path.GetDirectoryName(path)!;
         Directory.CreateDirectory(dir);
@@ -63,7 +73,7 @@ public sealed class BrowserListener : IDisposable
             socket.Dispose();
             throw;
         }
-        var listener = new BrowserListener(path, socket, server);
+        var listener = new BrowserListener(path, socket, serve);
         listener._loop = Task.Run(listener.AcceptLoopAsync);
         return listener;
     }
@@ -107,7 +117,7 @@ public sealed class BrowserListener : IDisposable
                 try
                 {
                     await using var stream = new NetworkStream(client, ownsSocket: true);
-                    await _server.ServeAsync(stream, _cts.Token).ConfigureAwait(false);
+                    await _serve(stream, _cts.Token).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (ex is IOException or OperationCanceledException or System.Security.Cryptography.CryptographicException
                                                or InvalidDataException or ObjectDisposedException)
