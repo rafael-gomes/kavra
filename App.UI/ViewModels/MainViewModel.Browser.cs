@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -21,6 +22,7 @@ public partial class MainViewModel : IPairingApprover, IBrowserSaveSink
     private static readonly TimeSpan PairingTimeout = TimeSpan.FromSeconds(90);
 
     private BrowserListener? _browserListener;
+    private readonly List<BrowserListener> _sandboxListeners = [];
     private TaskCompletionSource<bool>? _pairingAnswer;
 
     public bool BrowserIntegrationAvailable => _services.Paired is not null && _services.BrowserHost is not null;
@@ -34,6 +36,10 @@ public partial class MainViewModel : IPairingApprover, IBrowserSaveSink
     /// <summary>Pasta da extensão que vem com o instalador (para "Carregar sem compactação" no navegador); null se não achou.</summary>
     public string? BrowserExtensionFolder { get; } = FindExtensionFolder();
     public bool HasBrowserExtensionFolder => BrowserExtensionFolder is not null;
+
+    /// <summary>Onde está a cópia da extensão que cada navegador em Flatpak consegue abrir (a pasta normal ele não enxerga).</summary>
+    [ObservableProperty]
+    public partial string? SandboxedExtensionFolders { get; set; }
 
     private static string? FindExtensionFolder()
     {
@@ -72,9 +78,9 @@ public partial class MainViewModel : IPairingApprover, IBrowserSaveSink
     public void ApplyBrowserIntegration()
     {
         if (!BrowserIntegrationAvailable) return;
-        _browserListener?.Dispose();
-        _browserListener = null;
+        StopBrowserListeners();
         BrowserIntegrationInfo = null;
+        SandboxedExtensionFolders = null;
         if (BrowserIntegrationEnabled)
         {
             try
@@ -84,6 +90,8 @@ public partial class MainViewModel : IPairingApprover, IBrowserSaveSink
                 _browserListener = BrowserListener.TryStart(_services.BrowserSocketPath ?? BrowserListener.DefaultPath(), server);
                 if (_browserListener is null)
                     BrowserIntegrationInfo = "Outra janela do Kavra já está atendendo o navegador.";
+                else
+                    StartSandboxListeners(_browserListener.Path);
             }
             catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Net.Sockets.SocketException)
             {
@@ -98,10 +106,35 @@ public partial class MainViewModel : IPairingApprover, IBrowserSaveSink
         _ = RefreshPairedBrowsersAsync();
     }
 
-    public void DisposeBrowserIntegration()
+    private void StartSandboxListeners(string appSocket)
     {
+        var browsers = _services.BrowserHost!.Sandboxed?.Invoke() ?? [];
+        foreach (var b in browsers)
+        {
+            try
+            {
+                if (BrowserListener.TryStartRelay(b.SocketPath, appSocket) is { } l) _sandboxListeners.Add(l);
+            }
+            // ArgumentException: caminho maior do que um socket aceita.
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Net.Sockets.SocketException or ArgumentException)
+            {
+                BrowserIntegrationInfo = $"Não foi possível ativar a integração com o {b.Name} em Flatpak.";
+            }
+        }
+        if (browsers.Count > 0) SandboxedExtensionFolders = string.Join("\n", browsers.Select(b => $"{b.Name}: {b.ExtensionFolder}"));
+    }
+
+    private void StopBrowserListeners()
+    {
+        foreach (var l in _sandboxListeners) l.Dispose();
+        _sandboxListeners.Clear();
         _browserListener?.Dispose();
         _browserListener = null;
+    }
+
+    public void DisposeBrowserIntegration()
+    {
+        StopBrowserListeners();
         _pairingAnswer?.TrySetResult(false);
     }
 

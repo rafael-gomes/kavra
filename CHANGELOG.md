@@ -6,9 +6,14 @@ Todas as mudanças relevantes do Kavra são registradas aqui. O formato segue o
 
 ## [Não lançado]
 
+### Adicionado
+
+- Linux: a extensão funciona no Chrome, Chromium, Brave, Edge e Vivaldi instalados por Flatpak, sem mudar as permissões deles.
+
 ### Corrigido
 
 - Windows: o instalador e o programa mostram a mesma versão nas propriedades do arquivo.
+- Linux: a extensão não encontrava o Kavra no Firefox recente, que guarda o perfil em `~/.config/mozilla`.
 
 ## [1.0.1] - 2026-12-26
 

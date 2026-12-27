@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Kavra.Services;
 using Kavra.ViewModels;
 using Microsoft.Extensions.Time.Testing;
@@ -30,14 +32,14 @@ public sealed class BrowserIntegrationTests : IDisposable
         window.CaptureRenderedFrame()?.Save(Path.Combine(dir, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
     }
 
-    private MainViewModel NewVm()
+    private MainViewModel NewVm(BrowserHostRegistrar? host = null)
     {
         var services = new AppServices(new VaultManager(), new LocalFileStorageProvider(), null,
             new RecentVaultsStore(Path.Combine(_dir, "recent.json")), new FakeTimeProvider(),
             (_, _) => Task.FromException<Uri>(new NotSupportedException()), true,
             SettingsStore: new UserSettingsStore(Path.Combine(_dir, "settings.json")),
             Paired: new PairedClients(new InMemorySecretStore()),
-            BrowserHost: new BrowserHostRegistrar(() => _registered++, () => _unregistered++),
+            BrowserHost: host ?? new BrowserHostRegistrar(() => _registered++, () => _unregistered++),
             BrowserSocketPath: Socket);
         return new MainViewModel(services) { Ui = new FakeUiServices() };
     }
@@ -231,6 +233,144 @@ public sealed class BrowserIntegrationTests : IDisposable
         Assert.False(File.Exists(chrome));
         Assert.False(File.Exists(firefox));
         Assert.False(File.Exists(script));
+    }
+
+    [Fact]
+    public void Firefox_que_guarda_o_perfil_em_config_tambem_e_registrado()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Só no Linux.");
+        var home = Path.Combine(_dir, "home");
+        Directory.CreateDirectory(Path.Combine(home, ".config", "mozilla", "firefox"));
+        var reg = new NativeHostRegistration(home, Path.Combine(home, ".config", "Kavra"), "/opt/kavra/Kavra", windows: false);
+
+        reg.Register();
+        Assert.True(File.Exists(Path.Combine(home, ".mozilla/native-messaging-hosts", BrowserExtensionInfo.HostName + ".json")));
+        Assert.False(Directory.Exists(Path.Combine(home, ".mozilla/firefox"))); // ela faria o Firefox voltar ao perfil antigo
+        reg.Unregister();
+        Assert.False(File.Exists(Path.Combine(home, ".mozilla/native-messaging-hosts", BrowserExtensionInfo.HostName + ".json")));
+    }
+
+    private (NativeHostRegistration Reg, string Home, string App) FlatpakSetup()
+    {
+        var home = Path.Combine(_dir, "h");
+        var app = Path.Combine(home, ".var/app/com.google.Chrome");
+        Directory.CreateDirectory(Path.Combine(app, "config/google-chrome"));
+        var ext = Path.Combine(_dir, "ext");
+        Directory.CreateDirectory(Path.Combine(ext, "icons"));
+        File.WriteAllText(Path.Combine(ext, "manifest.json"), "v1");
+        File.WriteAllText(Path.Combine(ext, "icons/16.png"), "png");
+        return (new NativeHostRegistration(home, Path.Combine(home, ".config/Kavra"), "/opt/kavra/Kavra", windows: false, extensionDir: ext), home, app);
+    }
+
+    [Fact]
+    public void Flatpak_tudo_fica_na_pasta_do_navegador_e_sai_ao_desligar()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Flatpak só existe no Linux.");
+        var (reg, home, app) = FlatpakSetup();
+        Assert.Empty(reg.Sandboxed());
+        reg.Register();
+        reg.Register(); // a cada abertura do app
+
+        var b = Assert.Single(reg.Sandboxed());
+        Assert.Equal("Chrome", b.Name);
+        Assert.StartsWith(app + "/", b.SocketPath);
+        Assert.Equal("v1", File.ReadAllText(Path.Combine(b.ExtensionFolder, "manifest.json")));
+        Assert.True(File.Exists(Path.Combine(b.ExtensionFolder, "icons/16.png")));
+        var manifest = Path.Combine(app, "config/google-chrome/NativeMessagingHosts", BrowserExtensionInfo.HostName + ".json");
+        var script = JsonNode.Parse(File.ReadAllText(manifest))!["path"]!.GetValue<string>();
+        Assert.StartsWith(app + "/", script);
+        Assert.StartsWith("#!/usr/bin/python3 -I\n", File.ReadAllText(script));
+        Assert.True(File.GetUnixFileMode(script).HasFlag(UnixFileMode.UserExecute));
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(script)!, ".*")); // sem temporários
+        Assert.False(Directory.Exists(Path.Combine(home, ".var/app/com.brave.Browser"))); // navegador ausente
+
+        reg.Unregister();
+        Assert.False(File.Exists(manifest));
+        Assert.False(File.Exists(script));
+        Assert.Empty(reg.Sandboxed());
+    }
+
+    [Fact]
+    public void Flatpak_link_plantado_pelo_navegador_nao_leva_o_Kavra_a_gravar_fora()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Flatpak só existe no Linux.");
+        var (reg, home, app) = FlatpakSetup();
+        var victim = Path.Combine(home, ".bashrc");
+        File.WriteAllText(victim, "meu");
+        Directory.CreateDirectory(Path.Combine(app, "data/Kavra"));
+        File.CreateSymbolicLink(Path.Combine(app, "data/Kavra/native-host.py"), victim);
+        reg.Register();
+        Assert.Equal("meu", File.ReadAllText(victim)); // o link foi trocado, não seguido
+        Assert.Single(reg.Sandboxed());
+
+        var outside = Directory.CreateDirectory(Path.Combine(home, "Documentos")).FullName;
+        Directory.Delete(Path.Combine(app, "data/Kavra"), recursive: true);
+        Directory.CreateSymbolicLink(Path.Combine(app, "data/Kavra"), outside);
+        reg.Register();
+        Assert.Empty(Directory.GetFileSystemEntries(outside));
+    }
+
+    [AvaloniaFact]
+    public async Task Flatpak_a_ponte_do_navegador_isolado_fala_com_o_app()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux() && File.Exists("/usr/bin/python3"), "Precisa de Linux com Python.");
+        var (reg, _, app) = FlatpakSetup();
+        var vm = NewVm(reg.AsRegistrar());
+        var window = new Kavra.Views.MainWindow { DataContext = vm, Width = 1000, Height = 640 };
+        window.Show();
+        vm.BrowserIntegrationEnabled = true;
+        Assert.Null(vm.BrowserIntegrationInfo);
+        Assert.Contains(Path.Combine(app, "data/Kavra/extensao-navegador"), vm.SandboxedExtensionFolders);
+        vm.OpenSettingsCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        window.GetVisualDescendants().OfType<Avalonia.Controls.SelectableTextBlock>().First(t => t.Text == vm.SandboxedExtensionFolders).BringIntoView();
+        Shot(window, "navegador-flatpak");
+
+        using var relay = StartRelay(app);
+        await SendAsync(relay, new JsonObject { ["action"] = "pair", ["name"] = "Chrome", ["reqId"] = 1 });
+        Assert.Equal("pairing-code", (await ReadAsync(relay))["event"]!.GetValue<string>());
+        await WaitAsync(() => vm.IsPairingRequestVisible);
+        vm.ApprovePairingCommand.Execute(null);
+        var paired = await ReadAsync(relay);
+        Assert.True(paired["ok"]!.GetValue<bool>());
+
+        // Outra ponte (o navegador reabriu): autentica com a chave guardada pela extensão.
+        using var again = StartRelay(app);
+        await SendAsync(again, new JsonObject
+        {
+            ["action"] = "auth", ["clientId"] = paired["clientId"]!.DeepClone(), ["key"] = paired["key"]!.DeepClone(), ["reqId"] = 2,
+        });
+        Assert.True((await ReadAsync(again))["ok"]!.GetValue<bool>());
+
+        // App fechado: a ponte termina, e a próxima avisa a extensão.
+        vm.DisposeBrowserIntegration();
+        await again.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        using var closed = StartRelay(app);
+        await SendAsync(closed, new JsonObject { ["action"] = "status", ["reqId"] = 3 });
+        var reply = await ReadAsync(closed);
+        Assert.Equal("app-closed", reply["error"]!.GetValue<string>());
+        Assert.Equal(3, reply["reqId"]!.GetValue<int>());
+    }
+
+    private static System.Diagnostics.Process StartRelay(string app) => System.Diagnostics.Process.Start(
+        new System.Diagnostics.ProcessStartInfo(Path.Combine(app, "data/Kavra/native-host.py"))
+        { RedirectStandardInput = true, RedirectStandardOutput = true })!;
+
+    private static async Task SendAsync(System.Diagnostics.Process p, JsonObject msg)
+    {
+        var data = JsonSerializer.SerializeToUtf8Bytes(msg);
+        await p.StandardInput.BaseStream.WriteAsync((byte[])[.. BitConverter.GetBytes(data.Length), .. data]);
+        await p.StandardInput.BaseStream.FlushAsync();
+    }
+
+    private static async Task<JsonObject> ReadAsync(System.Diagnostics.Process p)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var size = new byte[4];
+        await p.StandardOutput.BaseStream.ReadExactlyAsync(size, timeout.Token);
+        var data = new byte[BitConverter.ToInt32(size)];
+        await p.StandardOutput.BaseStream.ReadExactlyAsync(data, timeout.Token);
+        return (JsonObject)JsonNode.Parse(data)!;
     }
 
     [Fact]

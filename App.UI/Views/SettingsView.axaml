@@ -193,6 +193,11 @@
                                    Text="Extensão: no Chrome (chrome://extensions › modo desenvolvedor › Carregar sem compactação) ou no Firefox (about:debugging › Carregar extensão temporária), escolha esta pasta:" />
                         <SelectableTextBlock Text="{Binding BrowserExtensionFolder}" TextWrapping="Wrap" FontSize="12"
                                              IsVisible="{Binding HasBrowserExtensionFolder}" />
+                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                   IsVisible="{Binding SandboxedExtensionFolders, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   Text="Para um navegador instalado por Flatpak, escolha a cópia que ele enxerga:" />
+                        <SelectableTextBlock Text="{Binding SandboxedExtensionFolders}" TextWrapping="Wrap" FontSize="12"
+                                             IsVisible="{Binding SandboxedExtensionFolders, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <TextBlock Text="{Binding BrowserIntegrationInfo}" TextWrapping="Wrap" FontWeight="SemiBold"
                                    IsVisible="{Binding BrowserIntegrationInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <TextBlock Classes="fieldLabel" Text="Extensões pareadas" IsVisible="{Binding HasPairedBrowsers}" />

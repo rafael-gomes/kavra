@@ -47,10 +47,26 @@ Os instaladores já trazem a pasta `extensao-navegador` ao lado do programa; Con
 3. Reinicie o navegador (ele lê os manifestos ao iniciar), clique no ícone do Kavra › **Parear com o Kavra** e
    confirme o código no app.
 
-Navegador em Flatpak/Snap lê manifestos de outras pastas: não coberto ainda.
+O Firefox descarta a extensão temporária ao fechar: é preciso carregá-la de novo a cada abertura (até ela ser assinada pela Mozilla).
+
+### Navegador em Flatpak (Linux)
+Chrome, Chromium, Brave, Edge e Vivaldi instalados por Flatpak funcionam **sem mudar nenhuma permissão**. Eles não enxergam o Kavra, mas
+enxergam a própria pasta; ao ligar a integração, o Kavra coloca em `~/.var/app/<ID>/data/Kavra/`:
+- `extensao-navegador/`: cópia da extensão. É esta que se escolhe em "Carregar sem compactação" (Configurações › Navegador mostra o caminho);
+- `native-host.py`: ponte que só copia bytes (`FlatpakRelay`; usa o Python do ambiente do próprio Flatpak);
+- `browser.sock`: socket onde o Kavra atende só esse navegador (`BrowserListener.TryStartRelay`) e faz o papel do host nativo.
+
+Pareamento, código de conferência e regras de URL são os mesmos. O navegador também grava nessa pasta, então o Kavra recusa pastas
+que sejam links e troca os arquivos sem seguir links. Não use `--talk-name=org.freedesktop.Flatpak`: isso daria ao navegador acesso
+ao sistema inteiro. Firefox em Flatpak e navegadores em Snap ainda não são cobertos.
+
+### Firefox recente (Linux)
+O perfil passou para `~/.config/mozilla`, mas os manifestos continuam sendo lidos em `~/.mozilla/native-messaging-hosts`. O Kavra cria só
+essa pasta; nunca crie `~/.mozilla/firefox`, que faria o Firefox voltar ao local antigo do perfil.
 
 ## Testes
 `Vault.Core.Tests/BrowserTests.cs` e `NativeHostTests.cs` (canal, pareamento, autenticação, URL, TOTP, salvar login,
 socket real, reconexão); `App.UI.Tests/BrowserIntegrationTests.cs` (diálogo, lista, registro dos manifestos);
-`extensao-navegador/tests` (`npm install && npm test`: preenchimento em DOM de mentira). **Não testado ainda:** a
-extensão em navegador real e o Windows (registro em HKCU e `.cmd`).
+`extensao-navegador/tests` (`npm install && npm test`: preenchimento em DOM de mentira). **Em navegador real**
+(2026-12-26, Linux, bancos de teste, perfis temporários): Chrome 159 em Flatpak, com pareamento, lista de contas e preenchimento; Firefox 162, com
+pareamento e lista de contas. **Não testado ainda:** o Windows (registro em HKCU e `.cmd`) e o uso no dia a dia.
