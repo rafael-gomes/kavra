@@ -6,6 +6,8 @@ Todas as mudanças relevantes do Kavra são registradas aqui. O formato segue o
 
 ## [Não lançado]
 
+## [1.0.2] - 2026-12-26
+
 ### Adicionado
 
 - Linux: a extensão funciona no Chrome, Chromium, Brave, Edge e Vivaldi instalados por Flatpak, sem mudar as permissões deles.
@@ -68,6 +70,7 @@ Primeira versão pública.
 
 - Nenhuma criptografia própria; senha mestra nunca em disco sem o Keystore; buffers zerados após o uso.
 
-[Não lançado]: ../../compare/v1.0.1...HEAD
+[Não lançado]: ../../compare/v1.0.2...HEAD
+[1.0.2]: ../../compare/v1.0.1...v1.0.2
 [1.0.1]: ../../compare/v1.0.0...v1.0.1
 [1.0.0]: ../../releases/tag/v1.0.0
